@@ -7,6 +7,8 @@ moment indicator (LMI) stops motions before the crane tips. Without the LMI,
 it really does tip.
 
 ![crane_boom](./docs/images/boom_up.png)
+![crane_demo_attach](./docs/images/demo_attach.png)
+![crane_viewer](./docs/images/viewer.png)
 
 It is a sandbox for the wider Open Heavy Machinery project. It is not a
 replica of the real machine: no logos, and most numbers are estimates (see
