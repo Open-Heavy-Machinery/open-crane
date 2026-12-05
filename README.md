@@ -6,6 +6,8 @@ luff, telescope and hoist, and pick up a 12 t container with slings. A load
 moment indicator (LMI) stops motions before the crane tips. Without the LMI,
 it really does tip.
 
+![crane_boom](./docs/images/boom_up.png)
+
 It is a sandbox for the wider Open Heavy Machinery project. It is not a
 replica of the real machine: no logos, and most numbers are estimates (see
 [Sources and estimates](#sources-and-estimates)).
