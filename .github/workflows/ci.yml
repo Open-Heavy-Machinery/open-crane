@@ -29,7 +29,8 @@ jobs:
       - name: Install (tools/install.sh), on a clean machine
         run: |
           python3 --version
-          echo "PY=$(tools/install.sh)" >> "$GITHUB_ENV"
+          PY=$(tools/install.sh)    # an assignment keeps the exit status: a failed install fails here
+          echo "PY=$PY" >> "$GITHUB_ENV"
 
       - name: The installed venv is current (tools/install.sh --check)
         run: tools/install.sh --check

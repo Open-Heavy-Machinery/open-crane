@@ -27,7 +27,7 @@ PINS = [
     ("absl-py", "2.5.1", ""),
     ("etils", "1.13.0", ""),
     ("fsspec", "2026.9.0", ""),
-    ("importlib-resources", "7.1.0", 'python_version < "3.11"'),
+    ("importlib-resources", "7.1.0", ""),  # etils 1.13.0 needs it on every Python
     ("pyopengl", "3.1.10", ""),
     ("typing-extensions", "4.16.0", ""),
     ("websockets", "16.1.1", ""),
