@@ -19,6 +19,9 @@
 7. tools/measure_view.py (criterion 5's figures) on made-up logs in
    ohm_view.py's own format: it reads the lag and the fps, passes and fails
    at the thresholds, and refuses a log without the fps line.
+8. v0.3's tools: tools/measure_lateness.py (criterion 2) passes and fails at
+   each threshold and refuses a file that is not a lateness file;
+   tools/measure_view.py reads a --state log, which has no clipped columns.
 
 Exit 0 and "ALL OK" if every check passes.
 """
@@ -255,6 +258,52 @@ def test_measure_view():
     check(code == 2, f"a log without the fps line is refused ({code})")
 
 
+def test_v03_tools():
+    print("8. tools/measure_lateness.py and measure_view.py on a --state log")
+    tool = os.path.join(ROOT, "tools", "measure_lateness.py")
+
+    def lateness(late_us):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "lateness.csv")
+            with open(path, "w") as f:
+                f.write("step,late_us\n" + "".join(f"{k},{late_us(k)}\n" for k in range(1000)))
+            r = subprocess.run([sys.executable, "-E", "-s", tool, path], capture_output=True, text=True)
+            return r.returncode, r.stdout + r.stderr
+
+    code, out = lateness(lambda k: 5000 if k == 7 else 100 + k % 50 * 10)   # p99 0.59 ms, max 5 ms
+    check(code == 0 and "p99 0.590" in out and "max 5.000" in out and "later than 1 ms: 1" in out,
+          f"p99 0.59 ms, max 5 ms passes ({code})")
+    code, out = lateness(lambda k: 1200 if k % 50 == 0 else 100)            # 2 % at 1.2 ms
+    check(code == 1 and "FAIL p99 1.200" in out, f"p99 1.2 ms fails ({code})")
+    code, out = lateness(lambda k: 12000 if k == 3 else 100)
+    check(code == 1 and "FAIL max 12.000" in out and "PASS p99" in out, f"max 12 ms fails ({code})")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "x.csv")
+        with open(path, "w") as f:
+            f.write("t_s,x\n0,1\n")
+        r = subprocess.run([sys.executable, "-E", "-s", tool, path], capture_output=True, text=True)
+        check(r.returncode == 2, f"a file without late_us is refused ({r.returncode})")
+
+    from ohm.state import LOG_COLUMNS as STATE_COLUMNS
+    with tempfile.TemporaryDirectory() as tmp:
+        poses, log = os.path.join(tmp, "poses.csv"), os.path.join(tmp, "view.log")
+        with open(poses, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(STATE_COLUMNS)
+            for k in range(1000):   # 10 s of states, 4 ms after each
+                t = 1.8e9 + 0.010 * k
+                row = dict.fromkeys(STATE_COLUMNS, "0")
+                row.update(k=str(k), t_src=f"{t:.6f}", t_posed=f"{t + 0.004:.6f}")
+                w.writerow(row[c] for c in STATE_COLUMNS)
+        with open(log, "w") as f:
+            f.write("ohm_view: poses 1000; datagrams received 1000; not drawn 0; lag ms p50 4 p99 4 max 4; fps 120.0\n")
+        r = subprocess.run([sys.executable, "-E", "-s", os.path.join(ROOT, "tools", "measure_view.py"), poses, log],
+                           capture_output=True, text=True)
+        out = r.stdout + r.stderr
+        check(r.returncode == 0 and "none (a --state log)" in out and "120.0 frames" in out,
+              f"a --state log passes, with no clipped columns ({r.returncode})")
+
+
 def main():
     rows = read_trace()
     test_codec_vectors()
@@ -264,6 +313,7 @@ def main():
     test_boundary()
     test_headless_cli(rows)
     test_measure_view()
+    test_v03_tools()
     print()
     print("ALL OK" if not FAILS else f"{len(FAILS)} FAILED")
     sys.exit(1 if FAILS else 0)
