@@ -45,6 +45,24 @@ open-crane's own driving, LMI and demo above do not need open-crank.
 The mapping between the two cranes, the limits and the tests are in
 [docs/puppet-view.md](docs/puppet-view.md).
 
+## With open-crank: the MuJoCo crane as its peer
+
+From v0.2, open-crank's machine `crane_mj` hands its crane's mechanics to
+MuJoCo: open-crank's bench starts `ohm_cosim.py` and steps it in lockstep,
+while the hydraulics, the controller and its load moment limiter stay
+open-crank's. The model, `boom60.xml`, is shaped as open-crank's crane
+`boom60` with this crane's look (`gen_boom60.py`). `ohm_view.py --state`
+draws it, the hook's sway included, and only listens.
+
+```bash
+"$PY" ohm_view.py --state udp &
+<open-crank>/build/open-crank-run --machine crane_mj <open-crank>/scenarios/crane_mj/slew_stop_sway.csv \
+    --peer "$PY $PWD/ohm_cosim.py"
+```
+
+The model, the link, the view and what the tests measured are in
+[docs/cosim.md](docs/cosim.md); `tests/test_cosim.py` checks them.
+
 ## Files
 
 | File | What it does |
