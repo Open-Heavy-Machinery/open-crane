@@ -9,7 +9,7 @@ open-crane is the MuJoCo crane of the Open Heavy Machinery family. Its first job
 | Sandbox | The drivable crane, its LMI and the pick-and-place demo (this repository's first files) | done |
 | **v0.1** | Phase (a): the puppet view. open-crank's crane, posed in MuJoCo from the bus or from a trace | done, [`v0.1.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.1.0) (2026-12-07): built and tested in CI ([docs/puppet-view.md](docs/puppet-view.md)), and on the board ([evidence](docs/measurements/2026-12-07-board-view/)) |
 | **v0.2** | Phase (b), cut 1: open-crank's crane in MuJoCo, in lockstep with its bench (SIL, CI) | done, [`v0.2.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.2.0) (2026-12-08): [#6](https://github.com/Open-Heavy-Machinery/open-crane/pull/6), with open-crank [`v1.1.0`](https://github.com/Open-Heavy-Machinery/open-crank/releases/tag/v1.1.0) ([docs/cosim.md](docs/cosim.md)) |
-| **v0.3** | Phase (b), cut 2: the controller's board on a real bus against MuJoCo in real time, the demo | built, in review ([#8](https://github.com/Open-Heavy-Machinery/open-crane/pull/8), with open-crank [#95](https://github.com/Open-Heavy-Machinery/open-crank/pull/95)): measured on the board ([evidence](docs/measurements/2026-12-08-board-cosim/)) |
+| **v0.3** | Phase (b), cut 2: the controller's board on a real bus against MuJoCo in real time, the demo | done, [`v0.3.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.3.0) (2026-12-08): [#8](https://github.com/Open-Heavy-Machinery/open-crane/pull/8), with open-crank [#95](https://github.com/Open-Heavy-Machinery/open-crank/pull/95); measured on the board ([evidence](docs/measurements/2026-12-08-board-cosim/)) |
 | v0.4 | This model brought to the LTM 1400-6.1's published specifications | *(planned)*, design to come |
 
 ## v0.1: the puppet view (phase a)
@@ -73,7 +73,7 @@ MuJoCo computes the crane's mechanics and open-crank turns them into torque on e
 
 ### v0.3: cut 2, the board against MuJoCo in real time
 
-**Status:** built, in review ([#8](https://github.com/Open-Heavy-Machinery/open-crane/pull/8)). All four exit criteria are met, measured on 2026-12-08 ([evidence](docs/measurements/2026-12-08-board-cosim/)). The runner is `open-crank-accept`, not `open-crank-sil`: it is the one that grades a device under test on the bus. Criterion 1 needed open-crank [#95](https://github.com/Open-Heavy-Machinery/open-crank/pull/95): on a real bus, Z6 compared the board's utilisation with sensors it could not yet have read. The demo recording was not made; it is the maintainer's choice.
+**Status:** done, released as `v0.3.0` (2026-12-08): [#8](https://github.com/Open-Heavy-Machinery/open-crane/pull/8). All four exit criteria are met, measured on 2026-12-08 ([evidence](docs/measurements/2026-12-08-board-cosim/)). The runner is `open-crank-accept`, not `open-crank-sil`: it is the one that grades a device under test on the bus. Criterion 1 needed open-crank [#95](https://github.com/Open-Heavy-Machinery/open-crank/pull/95), on its `main` after `v1.1.0`: on a real bus, Z6 compared the board's utilisation with sensors it could not yet have read. The demo recording was not made; it is the maintainer's choice.
 
 **In scope.** open-crank's Level 1 controller board (`demo-crane`) on a real CAN bus, against `open-crank-sil` paced at the 10 ms step with this repository's peer. The Tang Nano 20K's 1 ms hard loop is not in it. A step of MuJoCo costs about 0.42 ms of the 10 ms.
 
