@@ -35,6 +35,14 @@ jobs:
       - name: The installed venv is current (tools/install.sh --check)
         run: tools/install.sh --check
 
+      # A PYTHONPATH with another MuJoCo first (ROS sets one; some shells add
+      # ~/.local) must not reach the launcher that install.sh prints.
+      - name: The launcher ignores PYTHONPATH (a fake mujoco put first)
+        run: |
+          mkdir -p fake-site/mujoco
+          echo 'raise ImportError("the fake mujoco on PYTHONPATH was imported")' > fake-site/mujoco/__init__.py
+          PYTHONPATH="$PWD/fake-site" "$PY" -c "import mujoco; print('mujoco', mujoco.__version__, mujoco.__file__)"
+
       - name: Headless checks (test_crane.py)
         run: |
           "$PY" -E -s test_crane.py

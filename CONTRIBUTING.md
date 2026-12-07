@@ -8,7 +8,7 @@ Pull requests are welcome, from people and from AI agents. This page says how to
 PY=$(tools/install.sh)      # a venv in ~/.cache/open-crane, every package pinned by SHA-256, no sudo
 ```
 
-Always run the scripts with that Python and `-E -s`: `"$PY" -E -s drive_crane.py`. The system's `python3` may have another MuJoCo, whose bindings differ (see [troubleshooting](docs/troubleshooting.md#typeerror-mjv_movecamera-incompatible-function-arguments-on-the-first-mouse-drag-or-wheel-turn)).
+Always run the scripts with `"$PY"`: it is a launcher that runs the venv's Python with `-E -s`, so neither `PYTHONPATH` (ROS sets one; some shells add `~/.local`) nor the user's site-packages can put another MuJoCo first, whose bindings differ (see [troubleshooting](docs/troubleshooting.md#the-right-python-the-wrong-mujoco-pythonpath-ros-or-local-in-bashrc)). The commands below add `-E -s` anyway, so they also work with the venv's own `python`.
 
 ## Check that the simulation works
 
@@ -34,14 +34,15 @@ Each comes from a real failure.
 
 1. **Pin, then check the binding on the installed version.** MuJoCo's Python bindings change between versions: `mjv_moveCamera` lost its scene argument between 3.1.6 and 3.17.0, and it broke only on the first mouse drag. Before calling a MuJoCo function, read its signature on the pinned version (`"$PY" -c "import mujoco; print(mujoco.<function>.__doc__)"`). A new version in the lock is a pull request of its own, with steps 3 to 7 run against it.
 2. **Every input path has a self-test.** A window, key or mouse callback that no test calls will break unseen. Extend `--selftest` (in `drive_crane.py` and `ohm_view.py`) whenever you add an input, and make it check the effect, not only that nothing crashed.
-3. **The lock comes from the resolver.** Edit the pins in `tools/update_lock.py`, write the lock with it, and take environment markers from pip's resolution or the package's `requires_dist`, never from memory. Check the install on 3.10 and 3.12, or let CI do it.
-4. **The core does not know the OHM adapter.** `crane_core.py`, `drive_crane.py`, `gen_crane.py` and `test_crane.py` must work without open-crank. They import neither `ohm` nor `socket`. The adapter (`ohm/`, `ohm_view.py`) imports the core, never the reverse, and never sends on the bus. `tests/test_ohm.py` checks this.
-5. **The puppet view never runs physics.** It writes joint positions and calls `mj_forward`, never `mj_step`. An equality a pose touches is closed by geometry and tested (`ohm/pose.py`).
-6. **Edit the generator, not the model.** `crane.xml` is written by `gen_crane.py`. After changing a parameter, run `"$PY" gen_crane.py` so the keyframes are settled again, then steps 3 to 7.
-7. **Look before you write.** Check that a file does not exist before creating it (`git ls-files <path>`), and read `git diff` before committing: a file the change was not meant to touch must not be in it.
-8. **Run scripts the way CI calls them.** Relative paths, no display, a clean `~/.cache`. A path that works only when absolute, or a test that only passes on your machine, fails in CI.
-9. **Figures come from files.** A number in a pull request or a document is copied from the output or the file that holds it, with the run that produced it, never retyped from memory.
-10. **Nothing stronger than the code.** What does not exist yet is marked *(planned)*.
+3. **Test in a shell like the users'.** A clean CI runner has no `PYTHONPATH`; a developer's shell often has one (ROS, `~/.local`). Run the commands as the README writes them, in your usual shell, not only with extra flags; the launcher exists because the README's own quick start once failed that way.
+4. **The lock comes from the resolver.** Edit the pins in `tools/update_lock.py`, write the lock with it, and take environment markers from pip's resolution or the package's `requires_dist`, never from memory. Check the install on 3.10 and 3.12, or let CI do it.
+5. **The core does not know the OHM adapter.** `crane_core.py`, `drive_crane.py`, `gen_crane.py` and `test_crane.py` must work without open-crank. They import neither `ohm` nor `socket`. The adapter (`ohm/`, `ohm_view.py`) imports the core, never the reverse, and never sends on the bus. `tests/test_ohm.py` checks this.
+6. **The puppet view never runs physics.** It writes joint positions and calls `mj_forward`, never `mj_step`. An equality a pose touches is closed by geometry and tested (`ohm/pose.py`).
+7. **Edit the generator, not the model.** `crane.xml` is written by `gen_crane.py`. After changing a parameter, run `"$PY" gen_crane.py` so the keyframes are settled again, then steps 3 to 7.
+8. **Look before you write.** Check that a file does not exist before creating it (`git ls-files <path>`), and read `git diff` before committing: a file the change was not meant to touch must not be in it.
+9. **Run scripts the way CI calls them.** Relative paths, no display, a clean `~/.cache`. A path that works only when absolute, or a test that only passes on your machine, fails in CI.
+10. **Figures come from files.** A number in a pull request or a document is copied from the output or the file that holds it, with the run that produced it, never retyped from memory.
+11. **Nothing stronger than the code.** What does not exist yet is marked *(planned)*.
 
 ## Pull requests
 

@@ -11,7 +11,7 @@ PY=$(tools/install.sh)
 "$PY" -E -s -c "import mujoco, numpy; print(mujoco.__version__, numpy.__version__)"   # 3.17.0 1.26.4
 ```
 
-`python3 drive_crane.py` uses whatever MuJoCo the system Python finds (often an older one in `~/.local`), not the pinned one. Use `"$PY" drive_crane.py`.
+`python3 drive_crane.py` uses whatever MuJoCo the system Python finds (often an older one in `~/.local`), not the pinned one. Use `"$PY" drive_crane.py`. `$PY` is a launcher (`~/.cache/open-crane/python`) that runs the venv's Python with `-E -s`. Without it, even the venv's own `python` imports what `PYTHONPATH` lists first.
 
 ## Symptoms
 
@@ -35,10 +35,11 @@ PY=$(tools/install.sh)
 - **Cause:** the lock changed since the venv was built (`tools/install.sh --check` compares their SHA-256).
 - **Fix:** run `tools/install.sh` without `--check`; it rebuilds the venv.
 
-### Strange imports or versions under ROS
+### The right Python, the wrong MuJoCo: `PYTHONPATH` (ROS, or `~/.local` in `~/.bashrc`)
 
-- **Cause:** ROS sets `PYTHONPATH`, which can put its own numpy or other packages before the venv's.
-- **Fix:** the installer ignores `PYTHONPATH`; run the scripts with `-E` as above.
+- **Cause:** Python searches `PYTHONPATH` before the venv's own packages. ROS's `setup.bash` sets it, and a line such as `export PYTHONPATH=~/.local/lib/python3.10/site-packages:$PYTHONPATH` puts an older MuJoCo (and its numpy, glfw) first. Then `~/.cache/open-crane/venv/bin/python drive_crane.py` still fails with the `mjv_moveCamera` `TypeError` above.
+- **Check:** `"$PY" -c "import mujoco; print(mujoco.__version__, mujoco.__file__)"` should print 3.17.0 and a path in `~/.cache/open-crane/venv`.
+- **Fix:** run through the launcher that `tools/install.sh` prints (`PY=$(tools/install.sh)`); it passes `-E -s`. Calling the venv's `python` directly, add `-E -s` yourself. CI checks the launcher with a fake `mujoco` put first on `PYTHONPATH`.
 
 ### The window does not open: `glfw could not start (no display?)`, or a GLX error
 
