@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: Apache-2.0
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # Both ends of the lock's Python range, each the system python3 of its
+    # Ubuntu: 3.10 on 22.04, 3.12 on 24.04.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    name: install and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The lock matches PyPI's hashes (tools/update_lock.py --check)
+        run: python3 -I tools/update_lock.py --check
+
+      - name: Install (tools/install.sh), on a clean machine
+        run: |
+          python3 --version
+          PY=$(tools/install.sh)    # an assignment keeps the exit status: a failed install fails here
+          echo "PY=$PY" >> "$GITHUB_ENV"
+
+      - name: The installed venv is current (tools/install.sh --check)
+        run: tools/install.sh --check
+
+      - name: Headless checks (test_crane.py)
+        run: |
+          "$PY" -E -s test_crane.py
+
+      # The viewer's self-test opens a hidden GLFW window, so it needs an X
+      # server: Xvfb, with Mesa's software OpenGL.
+      - name: X server for the viewer's self-test
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri
+
+      - name: Viewer self-test (drive_crane.py --selftest, under xvfb-run)
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" "$PY" -E -s drive_crane.py --selftest=selftest.png
+          test -s selftest.png
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-${{ matrix.os }}
+          path: selftest.png
+          if-no-files-found: ignore

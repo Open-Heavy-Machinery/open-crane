@@ -17,16 +17,17 @@ replica of the real machine: no logos, and most numbers are estimates (see
 ## Quick start
 
 ```bash
-cd temp_3d_files
-venv_mujoco/bin/python drive_crane.py            # starts on outriggers ("work")
-venv_mujoco/bin/python drive_crane.py transport  # starts on wheels, ready to drive
+PY=$(tools/install.sh)            # installs once into ~/.cache/open-crane, then only checks
+"$PY" drive_crane.py              # starts on outriggers ("work")
+"$PY" drive_crane.py transport    # starts on wheels, ready to drive
 ```
 
 Press **P** for the automatic pick-and-place demo, or **Tab** to hide the
 on-screen help.
 
-Requirements: Python 3.10, `mujoco` (tested with 3.17.0), `glfw`, `numpy`;
-`Pillow` only for screenshots. The local `venv_mujoco/` has all of them.
+Requirements: CPython 3.10 to 3.12. `tools/install.sh` installs `mujoco`
+3.17.0, `glfw`, `numpy` and `Pillow`, pinned by SHA-256 in
+`tools/requirements.lock`, without sudo.
 
 ## Files
 
