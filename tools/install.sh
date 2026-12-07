@@ -12,8 +12,11 @@
 #
 # The directory is $OPEN_CRANE_DIR, or ${XDG_CACHE_HOME:-~/.cache}/open-crane:
 #   venv/          the venv; venv/.lock.sha256 names the requirements.lock it was built from
+#   python         the launcher: the venv's python with -E -s, so that PYTHONPATH
+#                  (ROS sets one; some shells add ~/.local) and the user's
+#                  site-packages cannot put another MuJoCo before the venv's
 #   MANIFEST.txt   what was installed, from which pins
-# Messages go to stderr; stdout is only the venv's python, so
+# Messages go to stderr; stdout is only the launcher's path, so
 #   PY=$(tools/install.sh) && "$PY" drive_crane.py
 #
 # Needs CPython 3.10 to 3.12: python3 on PATH, or the one named by
@@ -30,7 +33,7 @@ check=0
 for arg in "$@"; do
     case $arg in
         --check)   check=1 ;;
-        -h|--help) sed -n '4,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '4,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *)         echo "install.sh: unknown argument '$arg'" >&2; exit 2 ;;
     esac
 done
@@ -76,4 +79,13 @@ else
     echo "$lock_sha" > "$VENV/.lock.sha256"
     echo "  ok       venv $VENV" >&2
 fi
-echo "$VENV/bin/python"
+# The launcher, rewritten on every run so that an older venv gets it too.
+LAUNCHER=$DIR/python
+want="#!/bin/sh
+# open-crane's Python (tools/install.sh): the venv's, isolated from PYTHONPATH
+# and the user's site-packages, which can hold another MuJoCo.
+exec \"$VENV/bin/python\" -E -s \"\$@\""
+if [[ ! -x $LAUNCHER || $(cat "$LAUNCHER") != "$want" ]]; then
+    printf '%s\n' "$want" > "$LAUNCHER.tmp" && chmod +x "$LAUNCHER.tmp" && mv "$LAUNCHER.tmp" "$LAUNCHER"
+fi
+echo "$LAUNCHER"

@@ -1,0 +1,69 @@
+# Measurements
+
+Evidence for the ROADMAP's exit criteria that CI cannot run. Each measurement gets a folder of its own, `<date>-<topic>/`, with its logs, its summary and a README that says how it was run.
+
+## Criterion 5: the puppet view on the board
+
+[ROADMAP v0.1](../../ROADMAP.md#v01-the-puppet-view-phase-a), criterion 5: open-crank's `crane_l2` on a real bus, with two NUCLEO-G431KBs and the Tang Nano 20K; the view follows; the lag from a frame's kernel timestamp to its pose is below 50 ms at p99, at 30 frames per second or more.
+
+**Measured on 2026-12-07, met:** two runs, lag p99 28.68 and 24.42 ms, 34.5 and 40.5 fps ([2026-12-07-board-view/](2026-12-07-board-view/)). This section says how it was run.
+
+### What is measured
+
+- **The lag**, per pose: from the kernel's receive time of an OC_CRANE_SENSORS frame (`SO_TIMESTAMP`, column `t_src` of `ohm_view.py --log`) to the moment the model was posed from it (`t_posed`). Both are the same machine's wall clock. The window takes what the kernel has queued once per frame it draws, so with vsync the lag includes up to one display period of waiting. Drawing the frame and swapping it to the screen come after the pose and are not in the figure.
+- **The frames per second** of the window, over its `--duration`: the last line the view prints.
+- On the board bench, OC_CRANE_SENSORS comes from the host: `open-crank-hil` plays the crane and sends it on `can0`. The view on the same host sees it through the CAN driver's local echo, so its timestamp is when the kernel delivered that echo, not a time measured on the wire.
+
+### On the bench
+
+The bench is open-crank `v1.0.0`'s two-board bench ([docs/porting.md, "The two-board bench"](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.0.0/docs/porting.md#the-two-board-bench-v10)): the Level 2 board running the claiming reference ECU, the Level 1 board running `oc-stm32g4-demo-crane`, the Tang running open-tick's bridge, `can0` up at 250 kbit/s. Check the wiring first (open-crank `tools/board/wirecheck.py`) and put the Tang on a root USB port, not behind a hub.
+
+1. **The view first**, listening on `can0`, in open-crane's directory. `crane_l2`'s scenarios hang the hook on 8 falls (`crane.reeving,8` in the scenario), and the bus does not carry the reeving:
+   ```bash
+   PY=$(tools/install.sh)
+   OUT=docs/measurements/<date>-board-view; mkdir -p "$OUT"
+   "$PY" ohm_view.py --can can0 --reeving 8 --duration 180 --log "$OUT/poses.csv" > "$OUT/view.log" 2>&1 &
+   ```
+   `--duration` must outlast the run in step 2, its bitstream load and a retry included. If the window closes first, run both steps again with a longer one.
+2. **One `crane_l2` scenario**, in open-crank `v1.0.0`'s directory, as its two-board measurement runs it:
+   ```bash
+   tools/board/hilrun.py --mc-board --machine crane --scenarios crane_l2/hoist_and_slew_heavy \
+       --l2-serial <L2 serial> --l1-serial <L1 serial> \
+       --hil build/open-crank-hil --bitstream <open-tick>/build-gateware/bridge.fs --out <open-crane>/$OUT/hilrun
+   ```
+   Watch the window while it runs, without touching it: the slewing and the hoisting should be seen to follow. Handling the window can stall its loop and lose frames (rehearsal run 1 below).
+3. **The figures**, when the window has closed:
+   ```bash
+   "$PY" -E -s tools/measure_view.py "$OUT/poses.csv" "$OUT/view.log" --out "$OUT/summary.txt"
+   ```
+   It prints the lag's p50, p99 and max, the frames per second, the gaps between poses above 100 ms (when the view would have shown STALE), the clipped poses, and PASS or FAIL against the two thresholds. `crane_l2`'s boom is 12.7 m, shorter than this model's 14.8 m, so every pose is flagged boom-clipped: that is expected ([the mapping](../puppet-view.md#the-mapping)).
+4. **The folder**: `poses.csv`, `view.log`, `summary.txt`, `hilrun/` and a README with the set-up (open-crank, open-tick and open-crane commits, the bitstream's md5, the display's refresh rate), the figures copied from `summary.txt`, and the md5 of each file. ST-LINK, adapter and Tang serial numbers are masked, and paths are relative.
+
+### A rehearsal on `vcan`, without the board
+
+The same view and the same script, with open-crank's Level 2 runner on the host in place of the board (`open-crank-l2-run`, as open-crank's `tools/accept_vcan.sh` runs `crane_l2`). It checks the procedure, not criterion 5. In a network namespace of its own (`unshare -rn`, no root once the `vcan` module is loaded), from open-crank `v1.0.0`'s directory with `open-crank-mc` and `open-crank-l2-run` built (`cmake --build build --target open-crank-mc open-crank-l2-run`), `$CRANE` pointing to open-crane and `$PY` set as above:
+
+```bash
+OUT=$(mktemp -d)
+unshare -rn bash -c '
+  PY=$1 CRANE=$2 OUT=$3
+  ip link add dev vcan0 type vcan && ip link set up vcan0
+  "$PY" "$CRANE/ohm_view.py" --can vcan0 --reeving 8 --duration 30 --log "$OUT/poses.csv" > "$OUT/view.log" 2>&1 &
+  sleep 2
+  build/open-crank-mc vcan0 --claim --crane > "$OUT/mc.log" 2>&1 & MC=$!
+  sleep 0.5
+  build/open-crank-l2-run scenarios/crane_l2/hoist_and_slew_heavy.csv --machine crane --can vcan0 \
+      --criteria scenarios/crane_l2/hoist_and_slew_heavy.accept.csv
+  kill -INT $MC; wait' _ "$PY" "$CRANE" "$OUT"
+"$PY" -E -s "$CRANE/tools/measure_view.py" "$OUT/poses.csv" "$OUT/view.log"
+```
+
+The block above, run three times on a developer's desktop (2026-12-07, X11, a 60 Hz display, open-crank `v1.0.0`). `open-crank-l2-run` passed 12 of 12 criteria each time; the figures are copied from `measure_view.py`'s output:
+
+| Run | Poses | Lag p50 / p99 / max | fps | Gaps above 100 ms | Verdict |
+|---|---|---|---|---|---|
+| 1 | 898 | 8.42 / 5490.13 / 5648.61 ms | 48.5 | 1 (longest 5060.1 ms) | FAIL lag |
+| 2 | 1150 | 9.71 / 17.28 / 37.32 ms | 59.8 | 0 | PASS |
+| 3 | 1150 | 9.31 / 16.78 / 17.06 ms | 59.8 | 0 | PASS |
+
+In run 1 the window stopped taking frames for 5.7 s, 7.2 s into the scenario. About 250 OC_CRANE_SENSORS frames were lost meanwhile (898 poses, not 1150): the socket's receive buffer overflowed, and the last frames it held were posed up to 5.6 s late. The window was touched during that run, which is the likely cause; it did not happen again in runs 2 and 3. This is why `measure_view.py` counts the gaps, and why a run on the board is kept whole, failures included.

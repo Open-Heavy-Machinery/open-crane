@@ -29,6 +29,22 @@ Requirements: CPython 3.10 to 3.12. `tools/install.sh` installs `mujoco`
 3.17.0, `glfw`, `numpy` and `Pillow`, pinned by SHA-256 in
 `tools/requirements.lock`, without sudo.
 
+## With open-crank: the puppet view
+
+open-crane can also show the crane that
+[open-crank](https://github.com/Open-Heavy-Machinery/open-crank)
+simulates, live from the CAN bus or from one of its traces. It only
+listens and runs no physics: the LMI shown is open-crank's.
+open-crane's own driving, LMI and demo above do not need open-crank.
+
+```bash
+"$PY" ohm_view.py --trace tests/data/movements_light.trace.csv.gz
+"$PY" ohm_view.py --can vcan0 --reeving 1
+```
+
+The mapping between the two cranes, the limits and the tests are in
+[docs/puppet-view.md](docs/puppet-view.md).
+
 ## Files
 
 | File | What it does |
@@ -40,7 +56,7 @@ Requirements: CPython 3.10 to 3.12. `tools/install.sh` installs `mujoco`
 | `test_crane.py` | Headless checks (see [Tests](#tests)). |
 
 After changing any parameter in `gen_crane.py`, run
-`venv_mujoco/bin/python gen_crane.py` so the keyframes are settled again.
+`"$PY" gen_crane.py` so the keyframes are settled again.
 
 ## Controls
 
@@ -211,9 +227,9 @@ interface could publish.
 ## Tests
 
 ```bash
-venv_mujoco/bin/python test_crane.py              # ~30 s
-venv_mujoco/bin/python test_crane.py --shots DIR  # also saves PNG frames (EGL)
-venv_mujoco/bin/python drive_crane.py --selftest=out.png   # viewer, hidden window
+"$PY" test_crane.py              # ~30 s
+"$PY" test_crane.py --shots DIR  # also saves PNG frames (EGL)
+"$PY" drive_crane.py --selftest=out.png   # viewer, hidden window
 ```
 
 `test_crane.py` checks, with no self contacts anywhere:
