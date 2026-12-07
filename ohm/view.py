@@ -95,6 +95,9 @@ class Session:
             if every_row is not None:
                 every_row(i)
 
+    def model(self):
+        return self.puppet.m, self.puppet.d
+
     def hud(self):
         """(left, right) columns of the overlay."""
         st, p = self.state, self.posed
