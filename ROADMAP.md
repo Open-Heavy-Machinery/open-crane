@@ -35,12 +35,12 @@ No new transport and no new contract: the bus is the contract, and open-tick doe
 **Out of scope.** Phase (b); the model's own physics driven by the valves; a model shaped like open-crank's crane; reeving on the bus; any change to open-crank, open-tick or open-rig code. `drive_crane.py`, `crane_core.py`, `gen_crane.py` and `crane.xml` are not changed by v0.1.
 
 **Exit criteria.**
-- [ ] 1. **Replay (CI, headless):** with open-crank `v1.0.0`'s `movements_light` trace, at every row the posed slew, luff, boom length and hook hang equal the trace's within 0.01° and 0.01 m. Rows below 14.8 m are flagged as clipped.
-- [ ] 2. **Live on `vcan` (CI):** `open-crank-sil` runs a `crane` scenario; the viewer's poses match the trace within OC_CRANE_SENSORS' resolution (0.01°, 0.025°, 0.02 m, 0.1 m) on at least 99 % of frames.
-- [ ] 3. **Stale:** when the sender stops, the viewer flags it within 100 ms plus one period (a test).
-- [ ] 4. **Passive:** the viewer sends no frame (a test), and open-crank's traces are byte-identical with it attached.
+- [x] 1. **Replay (CI, headless):** with open-crank `v1.0.0`'s `movements_light` trace, at every row the posed slew, luff, boom length and hook hang equal the trace's within 0.01° and 0.01 m. Rows below 14.8 m are flagged as clipped. *`tests/test_ohm.py`: 3600 rows, worst 1.4e-14° and 7.1e-15 m; the trace's boom stays above 40 m, so the clipping is checked on a pose of the test's own ([run 47742113710](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47742113710)).*
+- [x] 2. **Live on `vcan` (CI):** `open-crank-sil` runs a `crane` scenario; the viewer's poses match the trace within OC_CRANE_SENSORS' resolution (0.01°, 0.025°, 0.02 m, 0.1 m) on at least 99 % of frames. *`tests/vcan_check.sh` with `movements_light`: 1900 of 1900 poses within the resolution; lag from the kernel's receive time to the pose p99 1.31 ms on CI's `vcan` ([run 47742113710](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47742113710)).*
+- [x] 3. **Stale:** when the sender stops, the viewer flags it within 100 ms plus one period (a test). *`tests/test_ohm.py`, and live on `vcan` from the kernel's receive times: raised 100.3 ms after the last frame ([run 47742113710](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47742113710)).*
+- [x] 4. **Passive:** the viewer sends no frame (a test), and open-crank's traces are byte-identical with it attached. *On a quiet `vcan`, 0 frames with the viewer alone; `movements_light`'s 3600 rows byte-identical with and without it; no call that sends in `ohm/` or `ohm_view.py` ([run 47742113710](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47742113710)).*
 - [ ] 5. **On the board:** open-crank's `crane_l2` on a real bus, with two NUCLEO-G431KBs and the Tang Nano 20K; the view follows; the lag from a frame's kernel timestamp to its pose is below 50 ms at p99, at 30 frames per second or more. Evidence in `docs/measurements/`.
-- [ ] 6. **The installer** meets the rules above, and CI is green on a clean machine.
+- [x] 6. **The installer** meets the rules above, and CI is green on a clean machine. *`tools/install.sh` and `tools/requirements.lock` ([#2](https://github.com/Open-Heavy-Machinery/open-crane/pull/2)), CPython 3.10 to 3.12, CI on Ubuntu 22.04 and 24.04.*
 - [ ] 7. **Docs:** the README and this ROADMAP, with the limits: the two crane classes, the clipping, `--reeving`, no physics in puppet mode.
 
 ## Phase (b): co-simulation *(planned)*
