@@ -29,6 +29,7 @@ OUT=${VCAN_OUT:-$(mktemp -d)}
 SCENARIO=scenarios/crane/movements_light.csv
 RUN_S=38          # the scenario ends at 36 s; open-crank-sil runs until interrupted
 mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)   # absolute: the runs below cd into open-crank's tree
 
 ip link add dev vcan0 type vcan
 ip link set up vcan0
