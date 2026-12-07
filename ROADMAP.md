@@ -41,7 +41,7 @@ No new transport and no new contract: the bus is the contract, and open-tick doe
 - [x] 4. **Passive:** the viewer sends no frame (a test), and open-crank's traces are byte-identical with it attached. *On a quiet `vcan`, 0 frames with the viewer alone; `movements_light`'s 3600 rows byte-identical with and without it; no call that sends in `ohm/` or `ohm_view.py` ([run 47742113710](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47742113710)).*
 - [ ] 5. **On the board:** open-crank's `crane_l2` on a real bus, with two NUCLEO-G431KBs and the Tang Nano 20K; the view follows; the lag from a frame's kernel timestamp to its pose is below 50 ms at p99, at 30 frames per second or more. Evidence in `docs/measurements/`.
 - [x] 6. **The installer** meets the rules above, and CI is green on a clean machine. *`tools/install.sh` and `tools/requirements.lock` ([#2](https://github.com/Open-Heavy-Machinery/open-crane/pull/2)), CPython 3.10 to 3.12, CI on Ubuntu 22.04 and 24.04.*
-- [ ] 7. **Docs:** the README and this ROADMAP, with the limits: the two crane classes, the clipping, `--reeving`, no physics in puppet mode.
+- [x] 7. **Docs:** the README and this ROADMAP, with the limits: the two crane classes, the clipping, `--reeving`, no physics in puppet mode. *The README's section "With open-crank: the puppet view" (added with the maintainer's permission) points to [docs/puppet-view.md](docs/puppet-view.md): the mapping, the limits, the boundary and the tests.*
 
 ## Phase (b): co-simulation *(planned)*
 

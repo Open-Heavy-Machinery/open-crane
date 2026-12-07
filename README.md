@@ -29,6 +29,22 @@ Requirements: CPython 3.10 to 3.12. `tools/install.sh` installs `mujoco`
 3.17.0, `glfw`, `numpy` and `Pillow`, pinned by SHA-256 in
 `tools/requirements.lock`, without sudo.
 
+## With open-crank: the puppet view
+
+open-crane can also show the crane that
+[open-crank](https://github.com/Open-Heavy-Machinery/open-crank)
+simulates, live from the CAN bus or from one of its traces. It only
+listens and runs no physics: the LMI shown is open-crank's.
+open-crane's own driving, LMI and demo above do not need open-crank.
+
+```bash
+"$PY" ohm_view.py --trace tests/data/movements_light.trace.csv.gz
+"$PY" ohm_view.py --can vcan0 --reeving 1
+```
+
+The mapping between the two cranes, the limits and the tests are in
+[docs/puppet-view.md](docs/puppet-view.md).
+
 ## Files
 
 | File | What it does |
