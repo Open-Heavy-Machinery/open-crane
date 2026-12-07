@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""open-crane's puppet view of open-crank's crane (v0.1, phase a).
+
+The model is posed from open-crank's crane joints, live from the bus or from a
+trace. It only listens: it sends no frame and runs no physics.
+
+  ohm_view.py --can vcan0                      live, from a SocketCAN interface
+  ohm_view.py --trace movements_light.csv      replay an open-crank trace at 1x
+  ohm_view.py --trace t.csv --headless --log poses.csv [--frames DIR]
+  ohm_view.py --can vcan0 --headless --duration 40 --log poses.csv
+
+Window keys: Space play/pause (trace), Tab HUD on/off, Esc quit. Mouse: left
+drag orbits, right drag pans, wheel zooms.
+"""
+import argparse
+import os
+import sys
+import time
+
+import mujoco
+
+from ohm.pose import Puppet
+from ohm.sources import CanSource, TraceSource
+from ohm.view import Session, summary
+
+
+def parse(argv):
+    ap = argparse.ArgumentParser(description="open-crane's puppet view of open-crank's crane")
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--can", metavar="IFACE", help="listen on a SocketCAN interface (never sends)")
+    src.add_argument("--trace", metavar="CSV", help="replay an open-crank trace (.csv or .csv.gz)")
+    ap.add_argument("--reeving", type=int, default=None,
+                    help="falls of rope on the hook, for --can (the bus does not carry it; default 1)")
+    ap.add_argument("--speed", type=float, default=1.0, help="trace replay speed (default 1x)")
+    ap.add_argument("--headless", action="store_true", help="no window: for tests and logging")
+    ap.add_argument("--log", metavar="CSV", help="write one row per pose")
+    ap.add_argument("--frames", metavar="DIR", help="headless: save PNG frames (EGL)")
+    ap.add_argument("--frame-every", type=int, default=100, metavar="N", help="headless: a frame every N poses")
+    ap.add_argument("--duration", type=float, default=None, metavar="S",
+                    help="stop after S seconds (the window, or --can --headless)")
+    ap.add_argument("--screenshot", metavar="PNG", help="window: save the last frame drawn, HUD included")
+    ap.add_argument("--key", default="work", help="the model's keyframe to start from (default work)")
+    return ap.parse_args(argv)
+
+
+def headless(args, session):
+    renderer = cam = None
+    shots = 0
+    if args.frames:
+        os.environ.setdefault("MUJOCO_GL", "egl")
+        from PIL import Image
+        os.makedirs(args.frames, exist_ok=True)
+        renderer = mujoco.Renderer(session.puppet.m, 720, 1280)
+        cam = mujoco.MjvCamera()
+        cam.lookat[:], cam.distance, cam.azimuth, cam.elevation = (0, 0, 12), 75, 140, -15
+
+    def maybe_shot():
+        nonlocal shots
+        if renderer is not None and session.poses % args.frame_every == 1:
+            renderer.update_scene(session.puppet.d, cam)
+            Image.fromarray(renderer.render()).save(os.path.join(args.frames, f"pose_{session.poses:06d}.png"))
+            shots += 1
+
+    t0 = time.time()
+    if args.trace:
+        session.replay_all(every_row=lambda _i: maybe_shot())
+    else:
+        end = None if args.duration is None else t0 + args.duration
+        while end is None or time.time() < end:
+            if session.step(live=True):
+                maybe_shot()
+            time.sleep(0.001)
+    if renderer is not None:
+        renderer.close()
+    print(f"ohm_view: {summary(session)}; frames saved {shots}; {time.time() - t0:.1f} s", flush=True)
+
+
+def window(args, session):
+    import glfw
+
+    m, d = session.puppet.m, session.puppet.d
+    if not glfw.init():
+        sys.exit("ohm_view: glfw could not start (no display?); try --headless")
+    win = glfw.create_window(1600, 900, "open-crane: puppet view of open-crank's crane", None, None)
+    glfw.make_context_current(win)
+    glfw.swap_interval(1)
+    scn = mujoco.MjvScene(m, maxgeom=20000)
+    ctx = mujoco.MjrContext(m, mujoco.mjtFontScale.mjFONTSCALE_150)
+    cam = mujoco.MjvCamera()
+    cam.lookat[:], cam.distance, cam.azimuth, cam.elevation = (0, 0, 12), 75, 140, -15
+    opt = mujoco.MjvOption()
+    ui = {"hud": True, "button": None, "x": 0.0, "y": 0.0}
+
+    def on_key(_w, key, _sc, action, _mods):
+        if action != glfw.PRESS:
+            return
+        if key == glfw.KEY_ESCAPE:
+            glfw.set_window_should_close(win, True)
+        elif key == glfw.KEY_SPACE and hasattr(session.source, "toggle"):
+            session.source.toggle()
+        elif key == glfw.KEY_TAB:
+            ui["hud"] = not ui["hud"]
+
+    def on_button(_w, button, action, _mods):
+        ui["button"] = button if action == glfw.PRESS else None
+        ui["x"], ui["y"] = glfw.get_cursor_pos(win)
+
+    def on_move(_w, x, y):
+        if ui["button"] is None:
+            return
+        dx, dy = x - ui["x"], y - ui["y"]
+        ui["x"], ui["y"] = x, y
+        _, h = glfw.get_window_size(win)
+        action = (mujoco.mjtMouse.mjMOUSE_ROTATE_V if ui["button"] == glfw.MOUSE_BUTTON_LEFT
+                  else mujoco.mjtMouse.mjMOUSE_MOVE_V)
+        mujoco.mjv_moveCamera(m, action, dx / h, dy / h, scn, cam)
+
+    def on_scroll(_w, _dx, dy):
+        mujoco.mjv_moveCamera(m, mujoco.mjtMouse.mjMOUSE_ZOOM, 0.0, -0.05 * dy, scn, cam)
+
+    glfw.set_key_callback(win, on_key)
+    glfw.set_mouse_button_callback(win, on_button)
+    glfw.set_cursor_pos_callback(win, on_move)
+    glfw.set_scroll_callback(win, on_scroll)
+
+    drawn, t0 = 0, time.time()
+    live = args.can is not None
+    rect = None
+    while not glfw.window_should_close(win):
+        if args.duration is not None and time.time() - t0 >= args.duration:
+            break
+        session.step(live=live)
+        w, h = glfw.get_framebuffer_size(win)
+        rect = mujoco.MjrRect(0, 0, w, h)
+        mujoco.mjv_updateScene(m, d, opt, None, cam, mujoco.mjtCatBit.mjCAT_ALL, scn)
+        mujoco.mjr_render(rect, scn, ctx)
+        if ui["hud"]:
+            left, right = session.hud()
+            mujoco.mjr_overlay(mujoco.mjtFont.mjFONT_NORMAL, mujoco.mjtGridPos.mjGRID_TOPLEFT, rect, left, right, ctx)
+        glfw.swap_buffers(win)
+        glfw.poll_events()
+        drawn += 1
+    seconds = time.time() - t0
+    if args.screenshot and rect is not None:
+        import numpy as np
+        from PIL import Image
+        rgb = np.zeros((rect.height, rect.width, 3), dtype=np.uint8)
+        glfw.swap_buffers(win)          # the last frame drawn is the back buffer again
+        mujoco.mjr_readPixels(rgb, None, rect, ctx)
+        Image.fromarray(np.flipud(rgb)).save(args.screenshot)
+    glfw.terminate()
+    print(f"ohm_view: {summary(session, drawn, seconds)}", flush=True)
+
+
+def main(argv=None):
+    args = parse(sys.argv[1:] if argv is None else argv)
+    if args.frames and not args.headless:
+        sys.exit("ohm_view: --frames needs --headless")
+    source = CanSource(args.can) if args.can else TraceSource(args.trace, speed=args.speed)
+    session = Session(source, reeving=args.reeving, puppet=Puppet(key=args.key))
+    if args.log:
+        session.log_to(args.log)
+    try:
+        (headless if args.headless else window)(args, session)
+    except KeyboardInterrupt:
+        print(f"ohm_view: interrupted; {summary(session)}", flush=True)
+    finally:
+        session.close()
+        if args.can:
+            source.close()
+
+
+if __name__ == "__main__":
+    main()

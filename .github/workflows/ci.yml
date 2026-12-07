@@ -39,19 +39,89 @@ jobs:
         run: |
           "$PY" -E -s test_crane.py
 
+      - name: The puppet view, headless (tests/test_ohm.py; criteria 1 and 3)
+        run: |
+          "$PY" -E -s tests/test_ohm.py
+
       # The viewer's self-test opens a hidden GLFW window, so it needs an X
       # server: Xvfb, with Mesa's software OpenGL.
       - name: X server for the viewer's self-test
-        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libegl1
 
       - name: Viewer self-test (drive_crane.py --selftest, under xvfb-run)
         run: |
           xvfb-run -a -s "-screen 0 1920x1080x24" "$PY" -E -s drive_crane.py --selftest=selftest.png
           test -s selftest.png
 
+      - name: The puppet view's window, 5 s under xvfb-run (ohm_view.py --duration --screenshot)
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" "$PY" -E -s ohm_view.py \
+            --trace tests/data/movements_light.trace.csv.gz --duration 5 --screenshot puppet-window.png
+          test -s puppet-window.png
+
+      - name: The puppet view's frames, headless with EGL (ohm_view.py --frames)
+        run: |
+          MUJOCO_GL=egl "$PY" -E -s ohm_view.py --trace tests/data/movements_light.trace.csv.gz \
+            --headless --frames puppet-frames --frame-every 600
+          ls puppet-frames/*.png
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: selftest-${{ matrix.os }}
-          path: selftest.png
+          path: |
+            selftest.png
+            puppet-window.png
+            puppet-frames/
+          if-no-files-found: ignore
+
+  vcan:
+    # The puppet view live against open-crank v1.0.0 on a virtual CAN bus, in a
+    # network namespace of its own (tests/vcan_check.sh): ROADMAP v0.1
+    # criteria 2 and 4, the passive and the stale checks, and the fixtures
+    # regenerated from open-crank's own run.
+    name: live on vcan against open-crank v1.0.0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Open-Heavy-Machinery/open-crank
+          ref: v1.0.0
+          path: open-crank
+          submodules: true
+
+      - name: open-crane's Python (tools/install.sh)
+        run: |
+          PY=$(tools/install.sh)
+          echo "PY=$PY" >> "$GITHUB_ENV"
+
+      - name: open-crank v1.0.0, built (Release, as the fixtures were)
+        working-directory: open-crank
+        run: |
+          external/open-tick/tools/profile/install.sh
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j --target open-crank-run open-crank-sil open-crank-mc
+
+      - name: The fixtures match a fresh run of open-crank v1.0.0 (tools/fixtures.py --check)
+        run: '"$PY" -E -s tools/fixtures.py open-crank/build --check'
+
+      # vcan0 is created inside the namespace by the test itself; the module
+      # must be loaded on the host, and Ubuntu 24.04's AppArmor must allow an
+      # unprivileged user namespace.
+      - name: The vcan module, and unprivileged user namespaces
+        run: |
+          sudo modprobe vcan || { sudo apt-get update -q; sudo apt-get install -y -q "linux-modules-extra-$(uname -r)"; sudo modprobe vcan; }
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      - name: Live on vcan (tests/vcan_check.sh, in unshare -rn)
+        run: VCAN_OUT=vcan-logs unshare -rn tests/vcan_check.sh open-crank/build "$PY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vcan-logs
+          path: vcan-logs/
           if-no-files-found: ignore
