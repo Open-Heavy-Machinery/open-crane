@@ -7,7 +7,7 @@ open-crane is the MuJoCo crane of the Open Heavy Machinery family. Its first job
 | Version | Theme | Status |
 |---|---|---|
 | Sandbox | The drivable crane, its LMI and the pick-and-place demo (this repository's first files) | done |
-| **v0.1** | Phase (a): the puppet view. open-crank's crane, posed in MuJoCo from the bus or from a trace | every exit criterion met: built and tested in CI ([docs/puppet-view.md](docs/puppet-view.md)), and on the board on 2026-12-07 ([evidence](docs/measurements/2026-12-07-board-view/)); to be released as `v0.1.0` |
+| **v0.1** | Phase (a): the puppet view. open-crank's crane, posed in MuJoCo from the bus or from a trace | done, [`v0.1.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.1.0) (2026-12-07): built and tested in CI ([docs/puppet-view.md](docs/puppet-view.md)), and on the board ([evidence](docs/measurements/2026-12-07-board-view/)) |
 | Phase (b) | Co-simulation: MuJoCo's crane returns torque to open-crank's engine through its load port | *(planned)*, design to come |
 
 ## v0.1: the puppet view (phase a)
