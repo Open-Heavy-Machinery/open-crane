@@ -1,0 +1,16 @@
+== build and program oc-stm32g4-wirecheck
+== load the bridge into the Tang's SRAM
+== the bridge turns the crank at 1500 rpm for 10 s
+== 50 injector bursts at 10 Hz
+
+ok    crank Tang 73 -> A0 (PA0)    1453 teeth/s (expected 1450), 25 gaps/s (25.0), 1503 rpm, 0 overruns
+                                   tooth period over 8567 teeth (6 s steady): mean 665478.5 ns, sd 117.0 ns, max - min 747.1 ns, largest deviation from the mean 384.4 ns
+ok    cam   Tang 74 -> A1 (PA1)    13 edges/s (expected 12.5)
+ok    inj1  D9 (PA8) -> Tang 27    50 of 50 pulses (10/s), mean width 100.3 us (expected 100)
+ok    inj2  D1 (PA9) -> Tang 28    50 of 50 pulses (10/s), mean width 200.5 us (expected 200)
+ok    inj3  D0 (PA10) -> Tang 25   50 of 50 pulses (10/s), mean width 300.6 us (expected 300)
+ok    inj4  D12 (PB4) -> Tang 26   50 of 50 pulses (10/s), mean width 400.8 us (expected 400)
+ok    inj5  D11 (PB5) -> Tang 29   50 of 50 pulses (10/s), mean width 501.0 us (expected 500)
+ok    inj6  D6 (PB6) -> Tang 30    50 of 50 pulses (10/s), mean width 601.2 us (expected 600)
+
+wirecheck: every checked line ok

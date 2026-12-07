@@ -6,7 +6,7 @@ Evidence for the ROADMAP's exit criteria that CI cannot run. Each measurement ge
 
 [ROADMAP v0.1](../../ROADMAP.md#v01-the-puppet-view-phase-a), criterion 5: open-crank's `crane_l2` on a real bus, with two NUCLEO-G431KBs and the Tang Nano 20K; the view follows; the lag from a frame's kernel timestamp to its pose is below 50 ms at p99, at 30 frames per second or more.
 
-*Not measured yet.* This section says how it is to be run.
+**Measured on 2026-12-07, met:** two runs, lag p99 28.68 and 24.42 ms, 34.5 and 40.5 fps ([2026-12-07-board-view/](2026-12-07-board-view/)). This section says how it was run.
 
 ### What is measured
 

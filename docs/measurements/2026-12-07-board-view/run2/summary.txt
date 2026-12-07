@@ -1,0 +1,7 @@
+poses: 1150 over 23.0 s of frames
+lag from the frame's kernel timestamp to its pose, ms: p50 12.11, p99 24.42, max 25.61 (n 1150)
+window: 40.5 frames per second
+gaps between poses above 100 ms: 0
+clipped poses: luff 0, boom 1150, hang 0
+PASS lag p99 24.42 ms < 50 ms
+PASS 40.5 fps >= 30
