@@ -1,0 +1,5 @@
+steps: 2000
+lateness, ms: p50 0.139, p99 0.247, max 0.324
+steps later than 1 ms: 0
+PASS p99 0.247 ms < 1 ms
+PASS max 0.324 ms < 10 ms
