@@ -31,7 +31,7 @@ The bench is open-crank `v1.0.0`'s two-board bench ([docs/porting.md, "The two-b
        --l2-serial <L2 serial> --l1-serial <L1 serial> \
        --hil build/open-crank-hil --bitstream <open-tick>/build-gateware/bridge.fs --out <open-crane>/$OUT/hilrun
    ```
-   Watch the window while it runs: the slewing and the hoisting should be seen to follow.
+   Watch the window while it runs, without touching it: the slewing and the hoisting should be seen to follow. Handling the window can stall its loop and lose frames (rehearsal run 1 below).
 3. **The figures**, when the window has closed:
    ```bash
    "$PY" -E -s tools/measure_view.py "$OUT/poses.csv" "$OUT/view.log" --out "$OUT/summary.txt"
@@ -66,4 +66,4 @@ The block above, run three times on a developer's desktop (2026-12-07, X11, a 60
 | 2 | 1150 | 9.71 / 17.28 / 37.32 ms | 59.8 | 0 | PASS |
 | 3 | 1150 | 9.31 / 16.78 / 17.06 ms | 59.8 | 0 | PASS |
 
-In run 1 the window stopped taking frames for 5.7 s, 7.2 s into the scenario. About 250 OC_CRANE_SENSORS frames were lost meanwhile (898 poses, not 1150): the socket's receive buffer overflowed, and the last frames it held were posed up to 5.6 s late. The cause is not known, and it did not happen again in runs 2 and 3. This is why `measure_view.py` counts the gaps, and why a run on the board is kept whole, failures included.
+In run 1 the window stopped taking frames for 5.7 s, 7.2 s into the scenario. About 250 OC_CRANE_SENSORS frames were lost meanwhile (898 poses, not 1150): the socket's receive buffer overflowed, and the last frames it held were posed up to 5.6 s late. The window was touched during that run, which is the likely cause; it did not happen again in runs 2 and 3. This is why `measure_view.py` counts the gaps, and why a run on the board is kept whole, failures included.
