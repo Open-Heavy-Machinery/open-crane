@@ -9,7 +9,7 @@ open-crane is the MuJoCo crane of the Open Heavy Machinery family. Its first job
 | Sandbox | The drivable crane, its LMI and the pick-and-place demo (this repository's first files) | done |
 | **v0.1** | Phase (a): the puppet view. open-crank's crane, posed in MuJoCo from the bus or from a trace | done, [`v0.1.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.1.0) (2026-12-07): built and tested in CI ([docs/puppet-view.md](docs/puppet-view.md)), and on the board ([evidence](docs/measurements/2026-12-07-board-view/)) |
 | **v0.2** | Phase (b), cut 1: open-crank's crane in MuJoCo, in lockstep with its bench (SIL, CI) | done, [`v0.2.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.2.0) (2026-12-08): [#6](https://github.com/Open-Heavy-Machinery/open-crane/pull/6), with open-crank [`v1.1.0`](https://github.com/Open-Heavy-Machinery/open-crank/releases/tag/v1.1.0) ([docs/cosim.md](docs/cosim.md)) |
-| **v0.3** | Phase (b), cut 2: the controller's board on a real bus against MuJoCo in real time, the demo | *(planned)*, designed on 2026-12-07 |
+| **v0.3** | Phase (b), cut 2: the controller's board on a real bus against MuJoCo in real time, the demo | built, in review ([#8](https://github.com/Open-Heavy-Machinery/open-crane/pull/8), with open-crank [#95](https://github.com/Open-Heavy-Machinery/open-crank/pull/95)): measured on the board ([evidence](docs/measurements/2026-12-08-board-cosim/)) |
 | v0.4 | This model brought to the LTM 1400-6.1's published specifications | *(planned)*, design to come |
 
 ## v0.1: the puppet view (phase a)
@@ -71,15 +71,17 @@ MuJoCo computes the crane's mechanics and open-crank turns them into torque on e
 - [x] 6. Determinism across machines measured and recorded. *The same run's states have one SHA-256 on `david-asus` and on CI's Ubuntu 22.04 and 24.04 (x86_64, MuJoCo 3.17.0); open-crank's eight `crane_mj` traces on CI are identical byte for byte to the reference from `david-asus` ([open-crank run 47844115857](https://github.com/Open-Heavy-Machinery/open-crank/actions/runs/47844115857)). ARM and other MuJoCo builds are not measured.*
 - [x] 7. The installer meets the rules of v0.1, and CI is green on a clean machine; README, this ROADMAP and `docs/cosim.md`. *No new dependency: the lock is unchanged and checked against PyPI (`update_lock.py --check`); CI green on Ubuntu 22.04 and 24.04 ([run 47843685361](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47843685361)). The README's section "With open-crank: the MuJoCo crane as its peer" points to [docs/cosim.md](docs/cosim.md).*
 
-### v0.3: cut 2, the board against MuJoCo in real time *(planned)*
+### v0.3: cut 2, the board against MuJoCo in real time
+
+**Status:** built, in review ([#8](https://github.com/Open-Heavy-Machinery/open-crane/pull/8)). All four exit criteria are met, measured on 2026-12-08 ([evidence](docs/measurements/2026-12-08-board-cosim/)). The runner is `open-crank-accept`, not `open-crank-sil`: it is the one that grades a device under test on the bus. Criterion 1 needed open-crank [#95](https://github.com/Open-Heavy-Machinery/open-crank/pull/95): on a real bus, Z6 compared the board's utilisation with sensors it could not yet have read. The demo recording was not made; it is the maintainer's choice.
 
 **In scope.** open-crank's Level 1 controller board (`demo-crane`) on a real CAN bus, against `open-crank-sil` paced at the 10 ms step with this repository's peer. The Tang Nano 20K's 1 ms hard loop is not in it. A step of MuJoCo costs about 0.42 ms of the 10 ms.
 
 **Exit criteria.**
-- [ ] 1. The scenarios chosen pass their acceptance files with the board on the bus.
-- [ ] 2. Each step's lateness, per run: p99 below 1 ms, max below 10 ms.
-- [ ] 3. The view, from `--state`, at 30 frames per second or more on the maintainer's machine, lag p99 below 50 ms (as v0.1).
-- [ ] 4. Evidence in `docs/measurements/`.
+- [x] 1. The scenarios chosen pass their acceptance files with the board on the bus. *All eight `crane_mj` scenarios, 101 of 101 criteria, with open-crank #95. At open-crank `1df0366`, four failed only Z6; that series is kept, with the offline analysis.*
+- [x] 2. Each step's lateness, per run: p99 below 1 ms, max below 10 ms. *p99 0.218 to 0.247 ms, max 0.297 to 2.560 ms; 0 to 3 steps over 1 ms per run (`tools/measure_lateness.py`).*
+- [x] 3. The view, from `--state`, at 30 frames per second or more on the maintainer's machine, lag p99 below 50 ms (as v0.1). *115.6 to 133.7 fps on a 144 Hz display; lag p99 8.81 to 9.80 ms, max 12.00 ms; no gap above 100 ms.*
+- [x] 4. Evidence in `docs/measurements/`. *[2026-12-08-board-cosim/](docs/measurements/2026-12-08-board-cosim/): both series, every file with its md5, serials masked; the procedure in [docs/measurements/README.md](docs/measurements/README.md#v03-the-board-against-mujoco-in-real-time), with `tools/board_cosim.sh`. What Level 2 will have to resolve (the 10 ms step against the 1 ms hard loop) is written there.*
 
 **Out of phase (b).** The LTM 1400-6.1 (v0.4); a configurable calibration in open-crank's controller; the Tang and Level 2 in the loop with MuJoCo; the carrier on its outriggers with contact and tipping (after v0.3, deferred by the maintainer, not dropped); tipping fed back into the limiter.
 

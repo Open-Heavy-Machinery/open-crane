@@ -2,6 +2,32 @@
 
 Evidence for the ROADMAP's exit criteria that CI cannot run. Each measurement gets a folder of its own, `<date>-<topic>/`, with its logs, its summary and a README that says how it was run.
 
+## v0.3: the board against MuJoCo in real time
+
+[ROADMAP v0.3](../../ROADMAP.md#v03-cut-2-the-board-against-mujoco-in-real-time): open-crank's Level 1 controller board (`oc-stm32g4-demo-crane`) on `can0`, against `open-crank-accept --machine crane_mj` paced at the 10 ms step, with this repository's `ohm_cosim.py` as the crane's peer and `ohm_view.py --state` drawing it. Criteria 1 to 3: every scenario passes its acceptance file; each step's lateness has p99 below 1 ms and max below 10 ms; the view draws at 30 frames per second or more, with lag p99 below 50 ms.
+
+**Measured on 2026-12-08, met** with open-crank at its Z6 fix ([2026-12-08-board-cosim/](2026-12-08-board-cosim/)). This section says how it was run.
+
+### What is measured
+
+- **The verdicts**, from `open-crank-accept --verdicts`: open-crank's oracle reads the frames the board sends and receives, as on `vcan`.
+- **The lateness** of each bench step, from `--lateness` (open-crank v1.1): how late the step woke after its wall-clock deadline. `tools/measure_lateness.py` gives the p50, p99 and max.
+- **The view**, as for criterion 5 below, but from the state datagrams `ohm_cosim.py` sends to `127.0.0.1` after each step: the lag runs from the datagram's kernel receive time to its pose. The datagrams never wait for the view, and the view never waits for them.
+
+### On the bench
+
+One NUCLEO-G431KB, the Level 1 board, with its MCP2562FD on the bus and the PC's adapter (`can0`, 250 kbit/s). The Tang and the Level 2 board are not used: if the Level 2 board is on the bus, halt it first (OpenOCD `init; reset halt; shutdown` through its ST-LINK), so that only the Level 1 board answers. Find the ST-LINK serials in `/dev/serial/by-id/`.
+
+1. **Build and flash**, in open-crank's directory: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --target open-crank-accept`, then `tools/board/flash.sh demo-crane --serial <L1 serial>`.
+2. **The series**, in open-crane's directory, at the desk, without touching the window:
+   ```bash
+   tools/board_cosim.sh <open-crank> <open-crank>/build <L1 serial> docs/measurements/<date>-board-cosim/runs \
+       movements_light hoist_step_heavy hoist_and_slew_heavy all_four_heavy \
+       luff_down_overload tele_out_overload hoist_over_chart slew_stop_sway
+   ```
+   For each scenario it opens the view, resets the board, runs it, and prints the verdict and both tools' figures. It leaves, per scenario, `accept.log`, `verdicts.csv`, `trace.csv`, `frames.csv`, `lateness.csv`, `lateness.txt`, `poses.csv`, `view.log`, `view.txt` and `reset.log`. `VIEW=0` leaves the window out (criteria 1 and 2 only). Exit 0 means every scenario passed and every figure met its threshold.
+3. **The folder**: the runs, with the large CSVs `xz`-compressed, and a README with the commits, the set-up, the figures and the md5 of each file. ST-LINK serials are masked, and paths are relative.
+
 ## Criterion 5: the puppet view on the board
 
 [ROADMAP v0.1](../../ROADMAP.md#v01-the-puppet-view-phase-a), criterion 5: open-crank's `crane_l2` on a real bus, with two NUCLEO-G431KBs and the Tang Nano 20K; the view follows; the lag from a frame's kernel timestamp to its pose is below 50 ms at p99, at 30 frames per second or more.

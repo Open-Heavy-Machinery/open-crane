@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""ROADMAP v0.1 criterion 5, from the files a live run of the view leaves.
+"""ROADMAP v0.1 criterion 5 and v0.3 criterion 3, from the files a live run of
+the view leaves.
 
   measure_view.py <poses.csv> <view.log> [--out summary.txt]
 
-<poses.csv> is what `ohm_view.py --can IFACE --log poses.csv` wrote: one row
-per pose, with the kernel's receive time of the frame (t_src, SO_TIMESTAMP)
-and the wall time the model was posed (t_posed). <view.log> is the view's
+<poses.csv> is what `ohm_view.py --can IFACE --log poses.csv` or
+`ohm_view.py --state udp --log poses.csv` wrote: one row per pose, with the
+kernel's receive time of the frame or datagram (t_src, SO_TIMESTAMP) and the
+wall time the model was posed (t_posed). A --state log has no clipped
+columns: its model is posed as it is. <view.log> is the view's
 standard output, whose last line `ohm_view: ...; fps N` the window prints when
 --duration ends.
 
@@ -14,7 +17,7 @@ It prints, and with --out writes:
   - the lag from a frame's kernel timestamp to its pose: p50, p99, max, n
     (criterion: p99 below 50 ms);
   - the window's frames per second over --duration (criterion: 30 or more);
-  - the poses that were clipped, and the gaps between poses above 100 ms
+  - the poses that were clipped (--can only), and the gaps between poses above 100 ms
     (the view would have shown STALE);
   - PASS or FAIL for each threshold.
 The lag stops at the pose: drawing and the swap to the screen come after it.
@@ -75,7 +78,9 @@ def main(argv=None):
         bad(f"a pose before its frame ({lags[0]:.3f} ms): "
             "t_src is not the kernel's wall-clock timestamp")
     gaps = [b - a for a, b in zip(t_src, t_src[1:]) if b - a > GAP_S]
-    clipped = {k: sum(int(r[f"{k}_clipped"]) for r in rows) for k in ("luff", "boom", "hang")}
+    # the puppet's log flags clipped poses; the state view's (--state) has nothing to clip
+    clipped = {k: sum(int(r[f"{k}_clipped"]) for r in rows) for k in ("luff", "boom", "hang")
+               if f"{k}_clipped" in rows[0]}
     p99 = quantile(lags, 0.99)
     lag_ok, fps_ok = p99 < LAG_P99_MAX_MS, fps >= FPS_MIN
 
@@ -86,7 +91,7 @@ def main(argv=None):
         f"window: {fps:.1f} frames per second",
         f"gaps between poses above {GAP_S * 1e3:.0f} ms: {len(gaps)}"
         + (f" (longest {max(gaps) * 1e3:.1f} ms)" if gaps else ""),
-        "clipped poses: " + ", ".join(f"{k} {n}" for k, n in clipped.items()),
+        "clipped poses: " + (", ".join(f"{k} {n}" for k, n in clipped.items()) if clipped else "none (a --state log)"),
         f"{'PASS' if lag_ok else 'FAIL'} lag p99 {p99:.2f} ms < {LAG_P99_MAX_MS:.0f} ms",
         f"{'PASS' if fps_ok else 'FAIL'} {fps:.1f} fps >= {FPS_MIN:.0f}",
     ]
