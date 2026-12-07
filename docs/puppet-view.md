@@ -21,7 +21,7 @@ PY=$(tools/install.sh)
 MUJOCO_GL=egl "$PY" ohm_view.py --trace t.csv --headless --frames frames/ --frame-every 100
 ```
 
-Window: left drag orbits, right drag pans, the wheel zooms, Tab hides the HUD, Esc quits. `--duration S` closes the window after S seconds and prints the frames per second, and `--screenshot PNG` saves the last frame with its HUD.
+Window: left drag orbits, right drag pans, the wheel zooms, Tab hides the HUD, Esc quits. `--duration S` closes the window after S seconds and prints the frames per second, and `--screenshot PNG` saves the last frame with its HUD. `--selftest` drives every input callback once (both drags, the wheel, Tab and Space), checks that the camera moved, and closes after 5 s; CI runs it under `xvfb-run`.
 
 ## What it reads
 

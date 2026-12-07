@@ -53,10 +53,10 @@ jobs:
           xvfb-run -a -s "-screen 0 1920x1080x24" "$PY" -E -s drive_crane.py --selftest=selftest.png
           test -s selftest.png
 
-      - name: The puppet view's window, 5 s under xvfb-run (ohm_view.py --duration --screenshot)
+      - name: The puppet view's window under xvfb-run, every input callback driven (ohm_view.py --selftest)
         run: |
           xvfb-run -a -s "-screen 0 1920x1080x24" "$PY" -E -s ohm_view.py \
-            --trace tests/data/movements_light.trace.csv.gz --duration 5 --screenshot puppet-window.png
+            --trace tests/data/movements_light.trace.csv.gz --selftest --screenshot puppet-window.png
           test -s puppet-window.png
 
       - name: The puppet view's frames, headless with EGL (ohm_view.py --frames)

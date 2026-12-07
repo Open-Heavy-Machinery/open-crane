@@ -11,7 +11,7 @@ trace. It only listens: it sends no frame and runs no physics.
   ohm_view.py --can vcan0 --headless --duration 40 --log poses.csv
 
 Window keys: Space play/pause (trace), Tab HUD on/off, Esc quit. Mouse: left
-drag orbits, right drag pans, wheel zooms.
+drag orbits, right drag pans, wheel zooms. --selftest drives each of them once.
 """
 import argparse
 import os
@@ -40,6 +40,9 @@ def parse(argv):
     ap.add_argument("--duration", type=float, default=None, metavar="S",
                     help="stop after S seconds (the window, or --can --headless)")
     ap.add_argument("--screenshot", metavar="PNG", help="window: save the last frame drawn, HUD included")
+    ap.add_argument("--selftest", action="store_true",
+                    help="window: drive every input callback once (drags, wheel, keys), check the camera moved, "
+                         "and close after 5 s unless --duration says otherwise")
     ap.add_argument("--key", default="work", help="the model's keyframe to start from (default work)")
     return ap.parse_args(argv)
 
@@ -114,16 +117,42 @@ def window(args, session):
         _, h = glfw.get_window_size(win)
         action = (mujoco.mjtMouse.mjMOUSE_ROTATE_V if ui["button"] == glfw.MOUSE_BUTTON_LEFT
                   else mujoco.mjtMouse.mjMOUSE_MOVE_V)
-        mujoco.mjv_moveCamera(m, action, dx / h, dy / h, scn, cam)
+        mujoco.mjv_moveCamera(m, action, dx / h, dy / h, cam)   # mujoco 3.17.0: no scene argument (F-82)
 
     def on_scroll(_w, _dx, dy):
-        mujoco.mjv_moveCamera(m, mujoco.mjtMouse.mjMOUSE_ZOOM, 0.0, -0.05 * dy, scn, cam)
+        mujoco.mjv_moveCamera(m, mujoco.mjtMouse.mjMOUSE_ZOOM, 0.0, -0.05 * dy, cam)
 
     glfw.set_key_callback(win, on_key)
     glfw.set_mouse_button_callback(win, on_button)
     glfw.set_cursor_pos_callback(win, on_move)
     glfw.set_scroll_callback(win, on_scroll)
 
+    def selftest_inputs():
+        """Every callback once, as a user would: F-82's lesson (a binding whose
+        signature changed broke only on the first mouse drag)."""
+        cam0 = (cam.azimuth, cam.elevation, cam.distance, tuple(cam.lookat))
+        for button in (glfw.MOUSE_BUTTON_LEFT, glfw.MOUSE_BUTTON_RIGHT):
+            on_button(win, button, glfw.PRESS, 0)
+            x, y = ui["x"], ui["y"]
+            for k in range(1, 6):
+                on_move(win, x + 12.0 * k, y + 5.0 * k)
+            on_button(win, button, glfw.RELEASE, 0)
+        on_move(win, 0.0, 0.0)              # a move with no button held does nothing
+        on_scroll(win, 0.0, 1.0)
+        on_scroll(win, 0.0, -2.0)
+        for key in (glfw.KEY_TAB, glfw.KEY_TAB, glfw.KEY_SPACE, glfw.KEY_SPACE):
+            on_key(win, key, 0, glfw.PRESS, 0)
+            on_key(win, key, 0, glfw.RELEASE, 0)
+        cam1 = (cam.azimuth, cam.elevation, cam.distance, tuple(cam.lookat))
+        if cam1 == cam0:
+            raise RuntimeError("selftest: the camera did not move")
+        if not ui["hud"]:
+            raise RuntimeError("selftest: Tab twice should leave the HUD on")
+        print(f"ohm_view: selftest inputs ok: azimuth {cam0[0]:.1f} -> {cam1[0]:.1f}, "
+              f"elevation {cam0[1]:.1f} -> {cam1[1]:.1f}, distance {cam0[2]:.1f} -> {cam1[2]:.1f}", flush=True)
+
+    if args.selftest and args.duration is None:
+        args.duration = 5.0
     drawn, t0 = 0, time.time()
     live = args.can is not None
     rect = None
@@ -141,6 +170,8 @@ def window(args, session):
         glfw.swap_buffers(win)
         glfw.poll_events()
         drawn += 1
+        if args.selftest and drawn == 10:
+            selftest_inputs()
     seconds = time.time() - t0
     if args.screenshot and rect is not None:
         import numpy as np
