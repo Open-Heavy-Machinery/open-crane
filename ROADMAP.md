@@ -8,7 +8,9 @@ open-crane is the MuJoCo crane of the Open Heavy Machinery family. Its first job
 |---|---|---|
 | Sandbox | The drivable crane, its LMI and the pick-and-place demo (this repository's first files) | done |
 | **v0.1** | Phase (a): the puppet view. open-crank's crane, posed in MuJoCo from the bus or from a trace | done, [`v0.1.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.1.0) (2026-12-07): built and tested in CI ([docs/puppet-view.md](docs/puppet-view.md)), and on the board ([evidence](docs/measurements/2026-12-07-board-view/)) |
-| Phase (b) | Co-simulation: MuJoCo's crane returns torque to open-crank's engine through its load port | *(planned)*, design to come |
+| **v0.2** | Phase (b), cut 1: open-crank's crane in MuJoCo, in lockstep with its bench (SIL, CI) | *(planned)*, designed on 2026-12-07 |
+| **v0.3** | Phase (b), cut 2: the controller's board on a real bus against MuJoCo in real time, the demo | *(planned)*, designed on 2026-12-07 |
+| v0.4 | This model brought to the LTM 1400-6.1's published specifications | *(planned)*, design to come |
 
 ## v0.1: the puppet view (phase a)
 
@@ -45,13 +47,40 @@ No new transport and no new contract: the bus is the contract, and open-tick doe
 
 ## Phase (b): co-simulation *(planned)*
 
-MuJoCo's crane computes physics that goes back to open-crank: the torque on engine A, through open-crank's load port ([ARCHITECTURE §4.6](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.0.0/ARCHITECTURE.md), "What an external physics engine would need from the port"). It gets a design of its own after v0.1. Already known:
-- **This model has no hydraulics.** Its actuators are velocity servos; there is no pump, flow or pressure, so nothing yet gives a torque on an engine's shaft. A hydraulic layer is needed first.
-- **A lockstep exchange** at open-crank's 10 ms step: open-tick owns the bridges, so the exchange is open-tick's, pulled by an open-crank milestone.
-- **Determinism:** one scripted run gave the same state hash in two processes on one machine (MuJoCo 3.17.0, 2026-12-07). Whether it holds across machines is not measured.
-- **SIL at a fixed step first.** The board only if a design shows it fits the hard loop's budget.
+MuJoCo computes the crane's mechanics and open-crank turns them into torque on engine A, through its load port ([ARCHITECTURE §4.6](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.0.0/ARCHITECTURE.md), "What an external physics engine would need from the port"). Designed with the maintainer on 2026-12-07. Its parts:
+- **open-crank v1.1** adds a machine whose crane joints MuJoCo alone owns, with an external load kind. The hydraulics (the pump, the flow sharing, relief, the torque on the engine) stay in open-crank's C; MuJoCo gets only mechanics: per movement, a velocity target and a force limit (relief times the movement's displacement, so a stall against relief is physical), and it returns positions, velocities and forces. open-crank's machine `crane`, its controller and its embedded API do not change.
+- **open-tick v0.6** carries the exchange: a lockstep link over a local socket, with a Python reference peer. open-crank's bench owns time; this repository's peer advances exactly 10 ms (5 MuJoCo steps of 2 ms) per exchange and reads no clock. Measured before designing it: a round trip of 4.5 µs at p50 between two processes, against 420 µs for 10 ms of this model.
+- **This repository** gives the peer and a model shaped like open-crank's crane (`boom60`, LTM 1130-5.1 class), so that open-crank's load moment limiter, calibrated for `boom60`, reads it correctly. `drive_crane.py`, `crane_core.py`, `gen_crane.py` and `crane.xml` do not change: the peer sets the actuators directly, so `crane_core`'s ramps and its own LMI do not run.
+
+### v0.2: cut 1, lockstep in SIL *(planned)*
+
+**In scope.**
+- A generator for the `boom60`-shaped model, with this crane's look: pivot 3.0 m high and 1.0 m behind the slewing axis, boom 12.7 to 60 m, luffing 1.2° to 82°, boom 25 t with its centre of gravity at 0.4 of its length, slew friction from `boom60`'s parameters. The carrier is fixed to the ground.
+- The peer (`ohm_cosim.py`, name settled when building): it loads the model, answers open-tick's link, and publishes its full state each step over UDP to localhost, outside the lockstep, without waiting for anyone.
+- A third source for the view, `--state`, listening only, which shows the hook's sway that the bus does not carry; it also replays a recorded state headless.
+- Determinism: two runs byte-identical on one machine; against a reference trace, the same verdicts and the columns within a tolerance written before building. MuJoCo pinned by SHA-256. Across machines: measured and recorded.
+
+**Exit criteria.**
+- [ ] 1. The model matches `boom60`'s geometry and masses within stated tolerances (a test). `drive_crane.py`, `crane_core.py`, `gen_crane.py` and `crane.xml` are unchanged.
+- [ ] 2. With the hook at rest, the pressure from MuJoCo's luffing force gives open-crank's limiter the load within 2 % of the hook's mass at the poses tested.
+- [ ] 3. After a slew stop with a load, the hook's swing is recorded, and its period is within 5 % of 2π√(hang/g).
+- [ ] 4. `--state`: the view follows the peer and sends nothing; a headless replay in CI.
+- [ ] 5. The real-time factor is measured in CI and on the maintainer's machine: at least 10× in SIL.
+- [ ] 6. Determinism across machines measured and recorded.
+- [ ] 7. The installer meets the rules of v0.1, and CI is green on a clean machine; README, this ROADMAP and `docs/cosim.md`.
+
+### v0.3: cut 2, the board against MuJoCo in real time *(planned)*
+
+**In scope.** open-crank's Level 1 controller board (`demo-crane`) on a real CAN bus, against `open-crank-sil` paced at the 10 ms step with this repository's peer. The Tang Nano 20K's 1 ms hard loop is not in it. A step of MuJoCo costs about 0.42 ms of the 10 ms.
+
+**Exit criteria.**
+- [ ] 1. The scenarios chosen pass their acceptance files with the board on the bus.
+- [ ] 2. Each step's lateness, per run: p99 below 1 ms, max below 10 ms.
+- [ ] 3. The view, from `--state`, at 30 frames per second or more on the maintainer's machine, lag p99 below 50 ms (as v0.1).
+- [ ] 4. Evidence in `docs/measurements/`.
+
+**Out of phase (b).** The LTM 1400-6.1 (v0.4); a configurable calibration in open-crank's controller; the Tang and Level 2 in the loop with MuJoCo; the carrier on its outriggers with contact and tipping (after v0.3, deferred by the maintainer, not dropped); tipping fed back into the limiter.
 
 ## Later, not numbered
 
-- A model shaped like open-crank's crane, so that its radius matches too.
 - The view in a browser, with primitive shapes (open-rig) and a live bridge (open-tick's Track V): deferred by the maintainer until after v0.1, not dropped.
