@@ -56,7 +56,7 @@ The mapping between the two cranes, the limits and the tests are in
 | `test_crane.py` | Headless checks (see [Tests](#tests)). |
 
 After changing any parameter in `gen_crane.py`, run
-`venv_mujoco/bin/python gen_crane.py` so the keyframes are settled again.
+`"$PY" gen_crane.py` so the keyframes are settled again.
 
 ## Controls
 
@@ -227,9 +227,9 @@ interface could publish.
 ## Tests
 
 ```bash
-venv_mujoco/bin/python test_crane.py              # ~30 s
-venv_mujoco/bin/python test_crane.py --shots DIR  # also saves PNG frames (EGL)
-venv_mujoco/bin/python drive_crane.py --selftest=out.png   # viewer, hidden window
+"$PY" test_crane.py              # ~30 s
+"$PY" test_crane.py --shots DIR  # also saves PNG frames (EGL)
+"$PY" drive_crane.py --selftest=out.png   # viewer, hidden window
 ```
 
 `test_crane.py` checks, with no self contacts anywhere:

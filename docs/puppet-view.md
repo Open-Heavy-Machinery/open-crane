@@ -65,8 +65,9 @@ open-crane's core (`crane_core.py`, `drive_crane.py`, `gen_crane.py`, `test_cran
 
 | Test | What it checks | Where |
 |---|---|---|
-| `tests/test_ohm.py` | the codec on hand-made frames and on open-crank's own; replay of every row (criterion 1); stale (criterion 3); the boundary; the headless CLI | CI, every push |
+| `tests/test_ohm.py` | the codec on hand-made frames and on open-crank's own; replay of every row (criterion 1); stale (criterion 3); the boundary; the headless CLI; `tools/measure_view.py` | CI, every push |
 | `tests/vcan_check.sh` | passive on a quiet bus; stale from the kernel's receive times; open-crank's trace byte-identical with the view attached (criterion 4); the view's poses frame by frame against the trace (criterion 2) | CI's `vcan` job, in `unshare -rn`, against open-crank `v1.0.0` built there |
+| `tools/measure_view.py` | criterion 5's figures from a live run's files: the lag's p99 and the window's frames per second against their thresholds, the gaps, the clipped poses ([how to run it on the board](measurements/README.md#criterion-5-the-puppet-view-on-the-board)) | by hand, on the bench; `tests/test_ohm.py` checks it on made-up logs |
 | `tools/fixtures.py --check` | the fixtures in `tests/data/` equal a fresh run of open-crank `v1.0.0` | CI's `vcan` job |
 
 `tests/vcan_check.sh` needs the `vcan` kernel module loaded on the host. Inside `unshare -rn` it needs no root: `unshare -rn tests/vcan_check.sh <open-crank build> "$PY"`.

@@ -16,6 +16,9 @@
    never imports the OHM adapter or opens a socket, and the adapter has no
    call that sends.
 6. ohm_view.py --trace --headless writes one pose per row, the same as 3.
+7. tools/measure_view.py (criterion 5's figures) on made-up logs in
+   ohm_view.py's own format: it reads the lag and the fps, passes and fails
+   at the thresholds, and refuses a log without the fps line.
 
 Exit 0 and "ALL OK" if every check passes.
 """
@@ -36,7 +39,7 @@ sys.path.insert(0, ROOT)
 from ohm import codec  # noqa: E402
 from ohm.pose import BOOM_RETRACTED_M, Puppet, Target  # noqa: E402
 from ohm.sources import STALE_S, State, TraceSource  # noqa: E402
-from ohm.view import Session  # noqa: E402
+from ohm.view import LOG_COLUMNS, Session  # noqa: E402
 
 TRACE = os.path.join(HERE, "data", "movements_light.trace.csv.gz")
 FRAMES = os.path.join(HERE, "data", "movements_light.frames.csv.gz")
@@ -220,6 +223,38 @@ def test_headless_cli(rows):
         check(all(o["stale"] == "0" for o in out), "no row stale during a replay")
 
 
+def test_measure_view():
+    print("7. tools/measure_view.py on made-up logs of a live run")
+    tool = os.path.join(ROOT, "tools", "measure_view.py")
+
+    def run(lag_ms, fps_line):
+        with tempfile.TemporaryDirectory() as tmp:
+            poses, log = os.path.join(tmp, "poses.csv"), os.path.join(tmp, "view.log")
+            with open(poses, "w", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(LOG_COLUMNS)
+                for k in range(500):   # 10 s of OC_CRANE_SENSORS; lag_ms(k) after each frame
+                    t = 1.8e9 + 0.020 * k
+                    row = dict.fromkeys(LOG_COLUMNS, "0")
+                    row.update(t_src=f"{t:.6f}", t_posed=f"{t + lag_ms(k) / 1e3:.6f}", boom_clipped="1")
+                    w.writerow(row[c] for c in LOG_COLUMNS)
+            with open(log, "w") as f:
+                f.write("ohm_view: poses 500; frames received 2000; lag ms p50 1 p99 2 max 3"
+                        + (f"; fps {fps_line}" if fps_line is not None else "") + "\n")
+            r = subprocess.run([sys.executable, "-E", "-s", tool, poses, log], capture_output=True, text=True)
+            return r.returncode, r.stdout + r.stderr
+
+    code, out = run(lambda k: 5.0 + (40.0 if k % 100 == 0 else 0.0), "59.8")
+    check(code == 0 and "p99 45.00" in out and "59.8 frames" in out and "boom 500" in out,
+          f"p99 45 ms at 59.8 fps passes ({code}: {out.strip().splitlines()[1:3]})")
+    code, out = run(lambda k: 5.0 + (55.0 if k % 50 == 0 else 0.0), "59.8")
+    check(code == 1 and "FAIL lag p99 60.00" in out, f"p99 60 ms fails ({code})")
+    code, out = run(lambda k: 5.0, "29.9")
+    check(code == 1 and "FAIL 29.9 fps" in out, f"29.9 fps fails ({code})")
+    code, out = run(lambda k: 5.0, None)
+    check(code == 2, f"a log without the fps line is refused ({code})")
+
+
 def main():
     rows = read_trace()
     test_codec_vectors()
@@ -228,6 +263,7 @@ def main():
     test_stale()
     test_boundary()
     test_headless_cli(rows)
+    test_measure_view()
     print()
     print("ALL OK" if not FAILS else f"{len(FAILS)} FAILED")
     sys.exit(1 if FAILS else 0)
