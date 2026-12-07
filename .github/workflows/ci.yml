@@ -51,6 +51,10 @@ jobs:
         run: |
           "$PY" -E -s tests/test_ohm.py
 
+      - name: The MuJoCo crane as open-crank's peer (tests/test_cosim.py; v0.2 criteria 1 to 5)
+        run: |
+          OHM_TEST_OUT=cosim "$PY" -E -s tests/test_cosim.py
+
       # The viewer's self-test opens a hidden GLFW window, so it needs an X
       # server: Xvfb, with Mesa's software OpenGL.
       - name: X server for the viewer's self-test
@@ -73,6 +77,15 @@ jobs:
             --headless --frames puppet-frames --frame-every 600
           ls puppet-frames/*.png
 
+      - name: The state view's window and frames, on test_cosim.py's recorded run (ohm_view.py --state)
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" "$PY" -E -s ohm_view.py --state cosim/slew_stop.ohms \
+            --selftest --screenshot state-window.png
+          test -s state-window.png
+          MUJOCO_GL=egl "$PY" -E -s ohm_view.py --state cosim/slew_stop.ohms --headless \
+            --frames state-frames --frame-every 150
+          ls state-frames/*.png
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -81,6 +94,9 @@ jobs:
             selftest.png
             puppet-window.png
             puppet-frames/
+            state-window.png
+            state-frames/
+            cosim/
           if-no-files-found: ignore
 
   vcan:
