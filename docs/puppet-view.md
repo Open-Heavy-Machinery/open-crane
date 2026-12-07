@@ -71,3 +71,5 @@ open-crane's core (`crane_core.py`, `drive_crane.py`, `gen_crane.py`, `test_cran
 | `tools/fixtures.py --check` | the fixtures in `tests/data/` equal a fresh run of open-crank `v1.0.0` | CI's `vcan` job |
 
 `tests/vcan_check.sh` needs the `vcan` kernel module loaded on the host. Inside `unshare -rn` it needs no root: `unshare -rn tests/vcan_check.sh <open-crank build> "$PY"`.
+
+**A known flake of the byte-identical check** (found on 2026-12-07, [run 47843685361](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47843685361), attempt 1; the rerun passed). `open-crank-sil` is paced by the wall clock and the controller is another process: when a step wakes late, a controller frame sent near a step's boundary is read one step earlier or later, and the two runs part from there (that run: 11.20 s, the controller's frames read in step 11.20 in run A and in step 11.21 in run B, 2680 of 3801 rows different after it). The listener did not cause it; the check cannot tell the two apart. A failure of this check alone, with the frames showing a step boundary, is this flake; anything else is not.

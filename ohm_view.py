@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""open-crane's puppet view of open-crank's crane (v0.1, phase a).
+"""open-crane's view of open-crank's crane: the puppet (v0.1, phase a) and the
+MuJoCo crane's own state (v0.2, phase b).
 
-The model is posed from open-crank's crane joints, live from the bus or from a
-trace. It only listens: it sends no frame and runs no physics.
+The puppet, crane.xml, is posed from open-crank's crane joints, live from the
+bus or from a trace. With --state, boom60.xml is posed from the qpos that
+ohm_cosim.py, the peer of open-crank's crane_mj, publishes each step. Either
+way it only listens: it sends nothing and runs no physics.
 
   ohm_view.py --can vcan0                      live, from a SocketCAN interface
   ohm_view.py --trace movements_light.csv      replay an open-crank trace at 1x
   ohm_view.py --trace t.csv --headless --log poses.csv [--frames DIR]
   ohm_view.py --can vcan0 --headless --duration 40 --log poses.csv
+  ohm_view.py --state udp                      live, the peer's state on localhost (udp:PORT for another port)
+  ohm_view.py --state run.ohms --headless --log poses.csv   replay ohm_cosim.py --record's file
 
 Window keys: Space play/pause (trace), Tab HUD on/off, Esc quit. Mouse: left
 drag orbits, right drag pans, wheel zooms. --selftest drives each of them once.
@@ -20,9 +25,10 @@ import time
 
 import mujoco
 
+from ohm import state
 from ohm.pose import Puppet
 from ohm.sources import CanSource, TraceSource
-from ohm.view import Session, summary
+from ohm.view import Session, summary as puppet_summary
 
 
 def parse(argv):
@@ -30,6 +36,9 @@ def parse(argv):
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--can", metavar="IFACE", help="listen on a SocketCAN interface (never sends)")
     src.add_argument("--trace", metavar="CSV", help="replay an open-crank trace (.csv or .csv.gz)")
+    src.add_argument("--state", metavar="SRC",
+                     help="the MuJoCo crane's state from ohm_cosim.py: udp (localhost, port "
+                          f"{state.PORT}), udp:PORT, or a file written by ohm_cosim.py --record")
     ap.add_argument("--reeving", type=int, default=None,
                     help="falls of rope on the hook, for --can (the bus does not carry it; default 1)")
     ap.add_argument("--speed", type=float, default=1.0, help="trace replay speed (default 1x)")
@@ -54,20 +63,21 @@ def headless(args, session):
         os.environ.setdefault("MUJOCO_GL", "egl")
         from PIL import Image
         os.makedirs(args.frames, exist_ok=True)
-        renderer = mujoco.Renderer(session.puppet.m, 720, 1280)
+        renderer = mujoco.Renderer(session.model()[0], 720, 1280)
         cam = mujoco.MjvCamera()
         cam.lookat[:], cam.distance, cam.azimuth, cam.elevation = (0, 0, 12), 75, 140, -15
 
     def maybe_shot():
         nonlocal shots
         if renderer is not None and session.poses % args.frame_every == 1:
-            renderer.update_scene(session.puppet.d, cam)
+            renderer.update_scene(session.model()[1], cam)
             Image.fromarray(renderer.render()).save(os.path.join(args.frames, f"pose_{session.poses:06d}.png"))
             shots += 1
 
     t0 = time.time()
-    if args.trace:
-        session.replay_all(every_row=lambda _i: maybe_shot())
+    replay = args.trace or (args.state and not isinstance(session.source, state.UdpStateSource))
+    if replay:
+        session.replay_all(lambda _i: maybe_shot())
     else:
         end = None if args.duration is None else t0 + args.duration
         while end is None or time.time() < end:
@@ -82,10 +92,12 @@ def headless(args, session):
 def window(args, session):
     import glfw
 
-    m, d = session.puppet.m, session.puppet.d
+    m, d = session.model()
     if not glfw.init():
         sys.exit("ohm_view: glfw could not start (no display?); try --headless")
-    win = glfw.create_window(1600, 900, "open-crane: puppet view of open-crank's crane", None, None)
+    title = ("open-crane: the MuJoCo crane's state (ohm_cosim.py)" if args.state
+             else "open-crane: puppet view of open-crank's crane")
+    win = glfw.create_window(1600, 900, title, None, None)
     glfw.make_context_current(win)
     glfw.swap_interval(1)
     scn = mujoco.MjvScene(m, maxgeom=20000)
@@ -154,7 +166,7 @@ def window(args, session):
     if args.selftest and args.duration is None:
         args.duration = 5.0
     drawn, t0 = 0, time.time()
-    live = args.can is not None
+    live = args.can is not None or (args.state is not None and getattr(session.source, "live", False))
     rect = None
     while not glfw.window_should_close(win):
         if args.duration is not None and time.time() - t0 >= args.duration:
@@ -184,12 +196,30 @@ def window(args, session):
     print(f"ohm_view: {summary(session, drawn, seconds)}", flush=True)
 
 
+def summary(session, frames_drawn=None, seconds=None):
+    if isinstance(session, state.StateView):
+        return state.summary(session, frames_drawn, seconds)
+    return puppet_summary(session, frames_drawn, seconds)
+
+
+def state_source(spec):
+    if spec == "udp":
+        return state.UdpStateSource()
+    if spec.startswith("udp:"):
+        return state.UdpStateSource(int(spec[4:]))
+    return state.FileStateSource(spec)
+
+
 def main(argv=None):
     args = parse(sys.argv[1:] if argv is None else argv)
     if args.frames and not args.headless:
         sys.exit("ohm_view: --frames needs --headless")
-    source = CanSource(args.can) if args.can else TraceSource(args.trace, speed=args.speed)
-    session = Session(source, reeving=args.reeving, puppet=Puppet(key=args.key))
+    if args.state is not None:
+        source = state_source(args.state)
+        session = state.StateView(source)
+    else:
+        source = CanSource(args.can) if args.can else TraceSource(args.trace, speed=args.speed)
+        session = Session(source, reeving=args.reeving, puppet=Puppet(key=args.key))
     if args.log:
         session.log_to(args.log)
     try:
@@ -198,7 +228,7 @@ def main(argv=None):
         print(f"ohm_view: interrupted; {summary(session)}", flush=True)
     finally:
         session.close()
-        if args.can:
+        if args.can or args.state:
             source.close()
 
 

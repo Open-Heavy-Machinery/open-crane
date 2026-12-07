@@ -23,6 +23,7 @@ Run these before every pull request. CI runs the same on Ubuntu 22.04 (Python 3.
 | 5 | `"$PY" -E -s drive_crane.py --selftest=selftest.png` | ~6 s | `selftest ok: …` and a frame saved |
 | 6 | `"$PY" -E -s ohm_view.py --trace tests/data/movements_light.trace.csv.gz --selftest` | ~6 s | `selftest inputs ok: …` |
 | 7 | `unshare -rn tests/vcan_check.sh <open-crank v1.0.0 build> "$PY"` | ~85 s | `vcan check: ALL OK` |
+| 8 | `"$PY" -E -s tests/test_cosim.py` | ~12 s | `ALL OK`: the pins, `boom60`'s shape, the static load, the sway, `--state`, determinism and the real-time factor |
 
 - **5 and 6 open a window.** Without a display, prefix them with `xvfb-run -a -s "-screen 0 1920x1080x24"`.
 - **7 needs** the `vcan` kernel module loaded and open-crank `v1.0.0` built (`open-crank-run`, `open-crank-sil`, `open-crank-mc`). CI's `vcan` job builds it; to run it locally, see [docs/puppet-view.md](docs/puppet-view.md#tests). If you cannot run it, say so in the pull request.
@@ -37,8 +38,8 @@ Each comes from a real failure.
 3. **Test in a shell like the users'.** A clean CI runner has no `PYTHONPATH`; a developer's shell often has one (ROS, `~/.local`). Run the commands as the README writes them, in your usual shell, not only with extra flags; the launcher exists because the README's own quick start once failed that way.
 4. **The lock comes from the resolver.** Edit the pins in `tools/update_lock.py`, write the lock with it, and take environment markers from pip's resolution or the package's `requires_dist`, never from memory. Check the install on 3.10 and 3.12, or let CI do it.
 5. **The core does not know the OHM adapter.** `crane_core.py`, `drive_crane.py`, `gen_crane.py` and `test_crane.py` must work without open-crank. They import neither `ohm` nor `socket`. The adapter (`ohm/`, `ohm_view.py`) imports the core, never the reverse, and never sends on the bus. `tests/test_ohm.py` checks this.
-6. **The puppet view never runs physics.** It writes joint positions and calls `mj_forward`, never `mj_step`. An equality a pose touches is closed by geometry and tested (`ohm/pose.py`).
-7. **Edit the generator, not the model.** `crane.xml` is written by `gen_crane.py`. After changing a parameter, run `"$PY" gen_crane.py` so the keyframes are settled again, then steps 3 to 7.
+6. **The views never run physics.** They write joint positions and call `mj_forward` or `mj_kinematics`, never `mj_step`. An equality a pose touches is closed by geometry and tested (`ohm/pose.py`). Only the peer, `ohm_cosim.py`, steps `boom60.xml`, and only when open-crank's bench sends a step: it reads no clock.
+7. **Edit the generator, not the model.** `crane.xml` is written by `gen_crane.py`. After changing a parameter, run `"$PY" gen_crane.py` so the keyframes are settled again, then steps 3 to 7. `boom60.xml` is written by `gen_boom60.py` from `ohm/vendor/boom60.yml`; `gen_boom60.py --check` (step 8) fails when the two differ.
 8. **Look before you write.** Check that a file does not exist before creating it (`git ls-files <path>`), and read `git diff` before committing: a file the change was not meant to touch must not be in it.
 9. **Run scripts the way CI calls them.** Relative paths, no display, a clean `~/.cache`. A path that works only when absolute, or a test that only passes on your machine, fails in CI.
 10. **Figures come from files.** A number in a pull request or a document is copied from the output or the file that holds it, with the run that produced it, never retyped from memory.

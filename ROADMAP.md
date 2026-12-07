@@ -8,7 +8,7 @@ open-crane is the MuJoCo crane of the Open Heavy Machinery family. Its first job
 |---|---|---|
 | Sandbox | The drivable crane, its LMI and the pick-and-place demo (this repository's first files) | done |
 | **v0.1** | Phase (a): the puppet view. open-crank's crane, posed in MuJoCo from the bus or from a trace | done, [`v0.1.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.1.0) (2026-12-07): built and tested in CI ([docs/puppet-view.md](docs/puppet-view.md)), and on the board ([evidence](docs/measurements/2026-12-07-board-view/)) |
-| **v0.2** | Phase (b), cut 1: open-crank's crane in MuJoCo, in lockstep with its bench (SIL, CI) | *(planned)*, designed on 2026-12-07 |
+| **v0.2** | Phase (b), cut 1: open-crank's crane in MuJoCo, in lockstep with its bench (SIL, CI) | built, in review ([#6](https://github.com/Open-Heavy-Machinery/open-crane/pull/6), with open-crank [#93](https://github.com/Open-Heavy-Machinery/open-crank/pull/93)) |
 | **v0.3** | Phase (b), cut 2: the controller's board on a real bus against MuJoCo in real time, the demo | *(planned)*, designed on 2026-12-07 |
 | v0.4 | This model brought to the LTM 1400-6.1's published specifications | *(planned)*, design to come |
 
@@ -61,13 +61,13 @@ MuJoCo computes the crane's mechanics and open-crank turns them into torque on e
 - Determinism: two runs byte-identical on one machine; against a reference trace, the same verdicts and the columns within a tolerance written before building. MuJoCo pinned by SHA-256. Across machines: measured and recorded.
 
 **Exit criteria.**
-- [ ] 1. The model matches `boom60`'s geometry and masses within stated tolerances (a test). `drive_crane.py`, `crane_core.py`, `gen_crane.py` and `crane.xml` are unchanged.
-- [ ] 2. With the hook at rest, the pressure from MuJoCo's luffing force gives open-crank's limiter the load within 2 % of the hook's mass at the poses tested.
-- [ ] 3. After a slew stop with a load, the hook's swing is recorded, and its period is within 5 % of 2π√(hang/g).
-- [ ] 4. `--state`: the view follows the peer and sends nothing; a headless replay in CI.
-- [ ] 5. The real-time factor is measured in CI and on the maintainer's machine: at least 10× in SIL.
-- [ ] 6. Determinism across machines measured and recorded.
-- [ ] 7. The installer meets the rules of v0.1, and CI is green on a clean machine; README, this ROADMAP and `docs/cosim.md`.
+- [x] 1. The model matches `boom60`'s geometry and masses within stated tolerances (a test). `drive_crane.py`, `crane_core.py`, `gen_crane.py` and `crane.xml` are unchanged. *`tests/test_cosim.py` 0 and 1: pivot, lengths, elevation, the boom's 25 t and its CG at 0.4 of its length at 12.7, 36.35 and 60 m, within 0.01 m, 0.01° and 0.5 %; the four files' SHA-256 as at v0.1.0 ([run 47843685361](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47843685361)).*
+- [x] 2. With the hook at rest, the pressure from MuJoCo's luffing force gives open-crank's limiter the load within 2 % of the hook's mass at the poses tested. *Five poses, 2 to 40 t: worst +0.33 % (2 t on a 60 m boom), the others within 0.05 %.*
+- [x] 3. After a slew stop with a load, the hook's swing is recorded, and its period is within 5 % of 2π√(hang/g). *+0.99 % at 10 m and +0.29 % at 25 m of hang; through open-crank, `crane.hook_dy_m` in `slew_stop_sway`'s trace (up to 3.05 m).*
+- [x] 4. `--state`: the view follows the peer and sends nothing; a headless replay in CI. *A paced run: 600 of 600 states received and posed, identical pose for pose to the replay of its `--record` file, lag p99 1.1 ms on CI; no call that sends in `ohm/state.py` or `ohm_view.py`; CI draws the replay in a window (xvfb) and with EGL ([run 47843685361](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47843685361)).*
+- [x] 5. The real-time factor is measured in CI and on the maintainer's machine: at least 10× in SIL. *The peer through the link: 40 to 52× on `david-asus`, 38.6× (Ubuntu 22.04) and 68.1× (24.04) on CI; a whole `open-crank-run --machine crane_mj`, 30 to 43× on `david-asus` ([docs/cosim.md](docs/cosim.md#tests-and-measurements)).*
+- [x] 6. Determinism across machines measured and recorded. *The same run's states have one SHA-256 on `david-asus` and on CI's Ubuntu 22.04 and 24.04 (x86_64, MuJoCo 3.17.0); open-crank's eight `crane_mj` traces on CI are identical byte for byte to the reference from `david-asus` ([open-crank run 47844115857](https://github.com/Open-Heavy-Machinery/open-crank/actions/runs/47844115857)). ARM and other MuJoCo builds are not measured.*
+- [x] 7. The installer meets the rules of v0.1, and CI is green on a clean machine; README, this ROADMAP and `docs/cosim.md`. *No new dependency: the lock is unchanged and checked against PyPI (`update_lock.py --check`); CI green on Ubuntu 22.04 and 24.04 ([run 47843685361](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47843685361)). The README's section "With open-crank: the MuJoCo crane as its peer" points to [docs/cosim.md](docs/cosim.md).*
 
 ### v0.3: cut 2, the board against MuJoCo in real time *(planned)*
 
