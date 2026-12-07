@@ -8,7 +8,7 @@ open-crane is the MuJoCo crane of the Open Heavy Machinery family. Its first job
 |---|---|---|
 | Sandbox | The drivable crane, its LMI and the pick-and-place demo (this repository's first files) | done |
 | **v0.1** | Phase (a): the puppet view. open-crank's crane, posed in MuJoCo from the bus or from a trace | done, [`v0.1.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.1.0) (2026-12-07): built and tested in CI ([docs/puppet-view.md](docs/puppet-view.md)), and on the board ([evidence](docs/measurements/2026-12-07-board-view/)) |
-| **v0.2** | Phase (b), cut 1: open-crank's crane in MuJoCo, in lockstep with its bench (SIL, CI) | built, in review ([#6](https://github.com/Open-Heavy-Machinery/open-crane/pull/6), with open-crank [#93](https://github.com/Open-Heavy-Machinery/open-crank/pull/93)) |
+| **v0.2** | Phase (b), cut 1: open-crank's crane in MuJoCo, in lockstep with its bench (SIL, CI) | done, [`v0.2.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.2.0) (2026-12-08): [#6](https://github.com/Open-Heavy-Machinery/open-crane/pull/6), with open-crank [`v1.1.0`](https://github.com/Open-Heavy-Machinery/open-crank/releases/tag/v1.1.0) ([docs/cosim.md](docs/cosim.md)) |
 | **v0.3** | Phase (b), cut 2: the controller's board on a real bus against MuJoCo in real time, the demo | *(planned)*, designed on 2026-12-07 |
 | v0.4 | This model brought to the LTM 1400-6.1's published specifications | *(planned)*, design to come |
 
@@ -52,7 +52,9 @@ MuJoCo computes the crane's mechanics and open-crank turns them into torque on e
 - **open-tick v0.6** carries the exchange: a lockstep link over a local socket, with a Python reference peer. open-crank's bench owns time; this repository's peer advances exactly 10 ms (5 MuJoCo steps of 2 ms) per exchange and reads no clock. Measured before designing it: a round trip of 4.5 µs at p50 between two processes, against 420 µs for 10 ms of this model.
 - **This repository** gives the peer and a model shaped like open-crank's crane (`boom60`, LTM 1130-5.1 class), so that open-crank's load moment limiter, calibrated for `boom60`, reads it correctly. `drive_crane.py`, `crane_core.py`, `gen_crane.py` and `crane.xml` do not change: the peer sets the actuators directly, so `crane_core`'s ramps and its own LMI do not run.
 
-### v0.2: cut 1, lockstep in SIL *(planned)*
+### v0.2: cut 1, lockstep in SIL
+
+**Status:** done, released as `v0.2.0` (2026-12-08): [#6](https://github.com/Open-Heavy-Machinery/open-crane/pull/6). All seven exit criteria are met. Stated limits: the boom is rigid and the carrier fixed; the actuators' gains are a choice for stability at 2 ms, not a hydraulic model; the brake valve's 1.5 is an estimate; determinism across machines is measured on x86_64 only ([docs/cosim.md](docs/cosim.md#limits)).
 
 **In scope.**
 - A generator for the `boom60`-shaped model, with this crane's look: pivot 3.0 m high and 1.0 m behind the slewing axis, boom 12.7 to 60 m, luffing 1.2° to 82°, boom 25 t with its centre of gravity at 0.4 of its length, slew friction from `boom60`'s parameters. The carrier is fixed to the ground.
