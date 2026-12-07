@@ -1,0 +1,51 @@
+# Contributing to open-crane
+
+Pull requests are welcome, from people and from AI agents. This page says how to check that the simulation still works before you open one, and the rules that keep it working. When something fails, see [docs/troubleshooting.md](docs/troubleshooting.md).
+
+## Set up
+
+```bash
+PY=$(tools/install.sh)      # a venv in ~/.cache/open-crane, every package pinned by SHA-256, no sudo
+```
+
+Always run the scripts with that Python and `-E -s`: `"$PY" -E -s drive_crane.py`. The system's `python3` may have another MuJoCo, whose bindings differ (see [troubleshooting](docs/troubleshooting.md#typeerror-mjv_movecamera-incompatible-function-arguments-on-the-first-mouse-drag-or-wheel-turn)).
+
+## Check that the simulation works
+
+Run these before every pull request. CI runs the same on Ubuntu 22.04 (Python 3.10) and 24.04 (3.12), and its result is the reference.
+
+| # | Command | Time | Passes when |
+|---|---|---|---|
+| 1 | `tools/install.sh --check` | 1 s | `ok venv …` |
+| 2 | `"$PY" -I tools/update_lock.py --check` (network) | ~2 s | the lock matches PyPI |
+| 3 | `"$PY" -E -s test_crane.py` | ~30 s | `ALL OK`: driving, set-up, slewing, the LMI, the demo |
+| 4 | `"$PY" -E -s tests/test_ohm.py` | ~1 s | `ALL OK`: the codec, the replay, stale, the boundary, the headless view |
+| 5 | `"$PY" -E -s drive_crane.py --selftest=selftest.png` | ~6 s | `selftest ok: …` and a frame saved |
+| 6 | `"$PY" -E -s ohm_view.py --trace tests/data/movements_light.trace.csv.gz --selftest` | ~6 s | `selftest inputs ok: …` |
+| 7 | `unshare -rn tests/vcan_check.sh <open-crank v1.0.0 build> "$PY"` | ~85 s | `vcan check: ALL OK` |
+
+- **5 and 6 open a window.** Without a display, prefix them with `xvfb-run -a -s "-screen 0 1920x1080x24"`.
+- **7 needs** the `vcan` kernel module loaded and open-crank `v1.0.0` built (`open-crank-run`, `open-crank-sil`, `open-crank-mc`). CI's `vcan` job builds it; to run it locally, see [docs/puppet-view.md](docs/puppet-view.md#tests). If you cannot run it, say so in the pull request.
+- **Look at the result, not only the exit code.** Open the frame the self-test saved and check that the crane is drawn. If you changed the viewer, use it with the mouse and keyboard for a minute.
+
+## Rules that keep it working
+
+Each comes from a real failure.
+
+1. **Pin, then check the binding on the installed version.** MuJoCo's Python bindings change between versions: `mjv_moveCamera` lost its scene argument between 3.1.6 and 3.17.0, and it broke only on the first mouse drag. Before calling a MuJoCo function, read its signature on the pinned version (`"$PY" -c "import mujoco; print(mujoco.<function>.__doc__)"`). A new version in the lock is a pull request of its own, with steps 3 to 7 run against it.
+2. **Every input path has a self-test.** A window, key or mouse callback that no test calls will break unseen. Extend `--selftest` (in `drive_crane.py` and `ohm_view.py`) whenever you add an input, and make it check the effect, not only that nothing crashed.
+3. **The lock comes from the resolver.** Edit the pins in `tools/update_lock.py`, write the lock with it, and take environment markers from pip's resolution or the package's `requires_dist`, never from memory. Check the install on 3.10 and 3.12, or let CI do it.
+4. **The core does not know the OHM adapter.** `crane_core.py`, `drive_crane.py`, `gen_crane.py` and `test_crane.py` must work without open-crank. They import neither `ohm` nor `socket`. The adapter (`ohm/`, `ohm_view.py`) imports the core, never the reverse, and never sends on the bus. `tests/test_ohm.py` checks this.
+5. **The puppet view never runs physics.** It writes joint positions and calls `mj_forward`, never `mj_step`. An equality a pose touches is closed by geometry and tested (`ohm/pose.py`).
+6. **Edit the generator, not the model.** `crane.xml` is written by `gen_crane.py`. After changing a parameter, run `"$PY" gen_crane.py` so the keyframes are settled again, then steps 3 to 7.
+7. **Look before you write.** Check that a file does not exist before creating it (`git ls-files <path>`), and read `git diff` before committing: a file the change was not meant to touch must not be in it.
+8. **Run scripts the way CI calls them.** Relative paths, no display, a clean `~/.cache`. A path that works only when absolute, or a test that only passes on your machine, fails in CI.
+9. **Figures come from files.** A number in a pull request or a document is copied from the output or the file that holds it, with the run that produced it, never retyped from memory.
+10. **Nothing stronger than the code.** What does not exist yet is marked *(planned)*.
+
+## Pull requests
+
+- **Repository files:** the maintainer's own files (`drive_crane.py`, `crane_core.py`, `gen_crane.py`, `crane.xml`, `README.md`, `.gitignore`) change only when the pull request says exactly what changes and why, and the maintainer agrees.
+- **Description:** what changed and why, the checks above with their results (or which you could not run, and why), and what is left out on purpose. Write it in English.
+- **Commits:** in English, in the repository's style. If an AI agent helped, say so with an `Assisted by:` trailer naming it.
+- **Ready for review:** only once CI is green on the last commit.
