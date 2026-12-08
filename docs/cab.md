@@ -6,10 +6,10 @@ A person operates [open-crank](https://github.com/Open-Heavy-Machinery/open-cran
 - on the bus, it is a node of its own;
 - on this machine only, it serves the page.
 
-It needs open-crank [`v1.2.0`](https://github.com/Open-Heavy-Machinery/open-crank/releases/tag/v1.2.0). Its free operation (`--cab`) leaves the levers to another node and grades the run on what holds whatever the operator does ([acceptance.md](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.2.0/docs/acceptance.md#free-operation-v12)).
+It needs open-crank [`v1.3.0`](https://github.com/Open-Heavy-Machinery/open-crank/releases/tag/v1.3.0), or `v1.2.0` without the held cut (below); its tests need `v1.3.0`. Its free operation (`--cab`) leaves the levers to another node and grades the run on what holds whatever the operator does ([acceptance.md](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.3.0/docs/acceptance.md#free-operation-v12)).
 
 **To run it,** follow the steps in the [README](../README.md#with-open-crank-the-virtual-cab):
-1. build open-crank `v1.2.0` next to this repository;
+1. build open-crank `v1.3.0` next to this repository;
 2. create `vcan0`;
 3. start the reference controller;
 4. start the 3D view (optional);
@@ -33,7 +33,7 @@ The engine starts from the scenario. `--machine crane` runs the same scenario on
 ## The boundary
 
 Any CAN node that speaks open-crank's documented messages can operate the crane. The cab is one such node.
-- **It adds no message of its own.** It sends OC_CRANE_LEVERS and OC_OPERATOR, and it reads only what the bus already carries ([bus-interface.md at v1.2.0](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.2.0/docs/bus-interface.md)).
+- **It adds no message of its own.** It sends OC_CRANE_LEVERS and OC_OPERATOR, and it reads only what the bus already carries ([bus-interface.md at v1.3.0](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.3.0/docs/bus-interface.md)).
 - **It needs nothing from open-crank's `portable/`,** and no change to open-crank, open-tick or open-rig.
 - **The view stays passive.** `ohm_view.py` and everything in `ohm/` send nothing; `tests/test_ohm.py` and `tests/test_cab.py` check it. The cab's core, `ohm/cab.py`, builds the frames, and only `ohm_cab.py` sends them.
 - **No new dependency.** `ohm_cab.py` uses Python's standard library only, and the lock is unchanged.
@@ -109,7 +109,7 @@ Real cabs' operating manuals were read for the layout, and no brand's design is 
 | Grove GRT655/GRT655L Operator Manual, Control # 654-04, published 2020-03-23 (Manitowoc; [PDF](https://www.manitowoc.com/sites/default/files/media/divers/file/2020-09/GRT655-OM-CTRL654-04.pdf)) | Two dual-axis controllers on the armrests (p. 3-11). On the right, boom lift (to the left raises the boom) and main hoist (pulled back raises the rope). On the left, swing and telescope (forward extends). An amber early-warning indicator between 90 and 100 % of capacity, and a red shutdown indicator above 100 % (pp. 3-9, 3-10). The engine's display shows engine speed and coolant temperature, an amber engine warning and a red engine stop that sounds the buzzer (pp. 4-38 to 4-40). An engine speed increment/decrement switch (p. 3-4), which the hand throttle's `+` and `−` follow. |
 | Hirschmann IK 350 / 1368 operator's console, Operator's Manual, issue 10/2007 rev. D ([manualzz](https://www.manualzz.com/doc/8024976/)) | The utilisation bar in three sections: green 0 to 90 %, yellow 90 to 100 %, red above 100 % (p. 9). A yellow pre-warning lamp above 90 % and a red overload lamp at 100 %, with the alarm and the movements that increase the load moment stopped (pp. 10, 11). The data display shows load and geometry (p. 8). |
 | US Army TM 5-3810-307-10, all-terrain crane AT422T ([LC display](https://constructioncranes.tpub.com/TM-5-3810-307-10/0776290281.htm), [lamps](https://constructioncranes.tpub.com/TM-5-3810-307-10/0776290282.htm)) | The same: a utilisation bar under green, yellow and red areas, and a red load moment limit light with the audible alarm. |
-| open-crank, [bus-interface.md at v1.2.0](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.2.0/docs/bus-interface.md) | The levers follow the LTM 1130-5.1's two master switches (its operating instructions, BAL 4.01). The red zone of the speed gauge starts at the reference controller's overspeed fault, 2300 rpm. |
+| open-crank, [bus-interface.md at v1.3.0](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.3.0/docs/bus-interface.md) | The levers follow the LTM 1130-5.1's two master switches (its operating instructions, BAL 4.01). The red zone of the speed gauge starts at the reference controller's overspeed fault, 2300 rpm. |
 
 **Estimated or chosen, with no source:**
 - a held key ramps to full in one second;
@@ -122,13 +122,14 @@ The two manuals agree on the master switches. The GRT655's two controllers are l
 
 ## What the cab showed
 
-- **Into the cut with MuJoCo's dynamics** (`crane_mj`, the boom luffed down at full lever with 20 t). Luffing down shows the warning at 90.5 %, then the cut.
+- **Into the cut with MuJoCo's dynamics** (`crane_mj`, the boom luffed down at full lever with 20 t; open-crank v1.2.0). Luffing down shows the warning at 90.5 %, then the cut.
   - When the boom stops, the cylinder's pressure jumps from about 203 to 252 bar. The load read from it reaches about 27.5 t, and the utilisation reaches the message's 125 %. The trace's own `crane.lmb_pct` peaks at 118.7 %.
   - When the pressure falls back below 100 %, the controller leaves its stop. The lever is still held down, so the boom luffs down again until the next cut.
   - In the vcan run, the limiter's state changed twice in 2 s, and the luff spool opened to −19.8 % between the stops.
   - open-crank's acceptance passes it: SR-38 asks that the cut hold from 100 %, which it does.
   - On the kinematic crane the cut holds at 100.0 % with no pressure spike, and the state does not change.
   - Whether a limiter should hold its cut until the lever goes back to neutral, or release it with a margin below 100 %, is a choice for open-crank's controller (`portable/machine_ctrl`). This repository only reports what it saw.
+  - **open-crank v1.3.0 holds the cut** until the lever returns to neutral (SR-43, [open-crank #101](https://github.com/Open-Heavy-Machinery/open-crank/pull/101)). The limiter's state on the page still follows the utilisation, as sent: it can leave the stop while the lever is held. The luff spool stays at 0, and `tests/cab_check.py` now checks it. On the board, with a person at the cab, the cut spool reopened 15 and 10 times in two runs on v1.2.0 and never on v1.3.0 ([the demo](measurements/2026-12-08-demo-cut1-board/README.md), [the held cut](measurements/2026-12-08-lmb-hold-board/README.md)).
 - **At start-up,** before the first OC_CRANE_SENSORS, the controller sends its limiter's stop with no utilisation: no sensors, so the limiter stops. The page then shows the overload lamp and sounds the buzzer for the fraction of a second it lasts. That is the controller's state, shown as sent.
 
 ## Tests and measurements
@@ -136,9 +137,9 @@ The two manuals agree on the master switches. The GRT655's two controllers are l
 | Test | What it checks |
 |---|---|
 | `tests/test_cab.py` (CI, no bus) | The frames' layout. The addresses refused. The period. The quiet page's logic. Every instrument from hand-made frames, DM1 as a BAM included, and from open-crank's own frames (`tests/data`, within half a resolution and the trace's rounding). The load at the free scenario's start (20 t at 30 m and 60°: 19.999 t). The stale thresholds. The page's controls and that it loads nothing from outside. The boundary. |
-| `tests/cab_vcan_check.sh` (CI job `cab`, in `unshare -rn`, against open-crank `v1.2.0`) | **Criterion 3:** 40 random values per message sent on vcan and read back from the page's event stream, each within its resolution, then each message stale after its own threshold. **Criterion 2:** ten times, neutral levers on the bus 150 to 169 ms after the page's last control. **The page in headless Chrome** (`tests/cab_browser_check.py`, through the DevTools protocol): a slider, all eight keys, the reset, the throttle, the page closed. **Criteria 1 and 4, per machine:** the reference controller, `open-crank-accept --cab 0x31` and the cab, driven through the page's own interface. Each lever's spool moves within 40 ms of the cab's first frame carrying it: 9.0 to 9.3 ms on `crane`, 1.6 to 1.7 ms on `crane_mj`. The first luff step is +0.50 %. Then the overload run, and the run must pass all 15 criteria. |
+| `tests/cab_vcan_check.sh` (CI job `cab`, in `unshare -rn`, against open-crank `v1.3.0`) | **Criterion 3:** 40 random values per message sent on vcan and read back from the page's event stream, each within its resolution, then each message stale after its own threshold. **Criterion 2:** ten times, neutral levers on the bus 150 to 169 ms after the page's last control. **The page in headless Chrome** (`tests/cab_browser_check.py`, through the DevTools protocol): a slider, all eight keys, the reset, the throttle, the page closed. **Criteria 1 and 4, per machine:** the reference controller, `open-crank-accept --cab 0x31` and the cab, driven through the page's own interface. Each lever's spool moves within 40 ms of the cab's first frame carrying it: 9.0 to 9.3 ms on `crane`, 1.6 to 1.7 ms on `crane_mj`. The first luff step is +0.50 %. Then the overload run: luffing down held for 2 s, the luff spool at 0 at every event (SR-43), then luffing up allowed. The run must pass all 15 criteria. |
 
-Run them locally with open-crank `v1.2.0` built:
+Run them locally with open-crank `v1.3.0` built:
 
 ```bash
 "$PY" tests/test_cab.py
