@@ -96,7 +96,7 @@ MuJoCo computes the crane's mechanics and open-crank turns them into torque on e
 - **The node:** one Python process (`ohm_cab.py`, name settled when building), on the bus through SocketCAN, at a source address of its own.
   - **The address** comes from J1939's preferred-address table. It must not be the bench's (`0xFC`), the controller's (`0x27`) or an engine's (`0x00`, `0x01`).
   - **What it sends:** OC_CRANE_LEVERS (four axes) and OC_OPERATOR (the hand throttle and the fault reset), every 20 ms.
-  - **When the page goes quiet** (no heartbeat for 200 ms), it sends neutral levers and no fault reset. When the process closes it stops sending, and the controller already counts levers older than 200 ms as 0.
+  - **When the page goes quiet** (no heartbeat for 150 ms), it sends neutral levers and no fault reset; with one 20 ms period, they are on the bus within criterion 2's 200 ms. When the process closes it stops sending, and the controller already counts levers older than 200 ms as 0.
 - **The page:** served on `localhost` only. The state reaches the page by Server-Sent Events and the controls come back by POST, all with Python's standard library.
   - **Controls:** four sliders and keyboard keys for the two master switches. A held key ramps to full and returns to 0 when released. Also the hand throttle and the fault reset.
   - **Instruments, from the bus only:**
