@@ -1,0 +1,165 @@
+22:51:02.333 apagado (WAIT_ENGINE; la trama dice STOP)
+22:51:02.984 rojo fijo (FAULT)
+22:52:30.920 verde
+22:52:37.065 rojo parpadeo
+22:52:37.085 verde
+22:52:37.165 rojo parpadeo
+22:52:37.185 verde
+22:52:37.265 rojo parpadeo
+22:52:37.285 verde
+22:52:37.305 rojo parpadeo
+22:52:37.325 verde
+22:52:37.365 rojo parpadeo
+22:52:37.385 verde
+22:52:37.405 rojo parpadeo
+22:52:37.425 verde
+22:52:37.445 rojo parpadeo
+22:52:45.831 rojo fijo
+22:52:45.970 rojo parpadeo
+22:52:46.510 rojo fijo
+22:52:47.130 rojo parpadeo
+22:52:47.510 rojo fijo
+22:52:48.248 rojo parpadeo
+22:52:48.669 rojo fijo
+22:52:48.928 rojo parpadeo
+22:52:52.766 rojo fijo
+22:52:52.906 rojo parpadeo
+22:52:53.206 rojo fijo
+22:52:57.204 rojo parpadeo
+22:53:01.361 rojo fijo
+22:53:04.790 rojo parpadeo
+22:53:09.086 rojo fijo
+22:53:13.523 rojo parpadeo
+22:53:15.322 verde
+22:53:15.641 rojo parpadeo
+22:53:16.771 rojo fijo
+22:53:21.368 rojo parpadeo
+22:53:22.128 verde
+22:53:25.006 rojo parpadeo
+22:53:25.405 verde
+22:53:25.425 rojo parpadeo
+22:53:25.446 verde
+22:53:25.865 rojo parpadeo
+22:53:26.505 rojo fijo
+22:53:27.564 rojo parpadeo
+22:53:27.604 verde
+22:53:27.844 rojo parpadeo
+22:53:28.483 verde
+22:53:42.064 rojo parpadeo
+22:53:42.084 verde
+22:53:42.104 rojo parpadeo
+22:53:42.124 verde
+22:53:42.144 rojo parpadeo
+22:53:42.184 verde
+22:53:42.204 rojo parpadeo
+22:53:43.923 verde
+22:53:43.943 rojo parpadeo
+22:53:43.983 verde
+22:53:49.650 rojo parpadeo
+22:53:50.770 rojo fijo
+22:53:50.790 rojo parpadeo
+22:53:50.850 verde
+22:53:51.089 rojo parpadeo
+22:53:51.230 rojo fijo
+22:53:51.788 rojo parpadeo
+22:53:52.888 verde
+22:53:57.245 rojo parpadeo
+22:53:57.864 rojo fijo
+22:53:57.884 rojo parpadeo
+22:53:57.944 verde
+22:53:58.144 rojo parpadeo
+22:53:58.264 rojo fijo
+22:54:00.123 rojo parpadeo
+22:54:00.143 rojo fijo
+22:54:00.163 rojo parpadeo
+22:54:00.702 verde
+22:54:04.730 rojo parpadeo
+22:54:05.450 rojo fijo
+22:54:05.470 rojo parpadeo
+22:54:05.770 rojo fijo
+22:54:05.790 rojo parpadeo
+22:54:05.970 rojo fijo
+22:54:06.030 rojo parpadeo
+22:54:06.050 rojo fijo
+22:54:06.070 rojo parpadeo
+22:54:06.130 rojo fijo
+22:54:07.090 rojo parpadeo
+22:54:07.109 rojo fijo
+22:54:07.128 rojo parpadeo
+22:54:07.150 rojo fijo
+22:54:07.169 rojo parpadeo
+22:54:07.528 rojo fijo
+22:54:08.168 rojo parpadeo
+22:54:08.627 verde
+22:54:12.265 rojo parpadeo
+22:54:12.285 verde
+22:54:12.305 rojo parpadeo
+22:54:13.464 rojo fijo
+22:54:13.484 rojo parpadeo
+22:54:13.564 verde
+22:54:13.704 rojo parpadeo
+22:54:13.864 rojo fijo
+22:54:15.523 rojo parpadeo
+22:54:16.062 verde
+22:54:19.450 rojo parpadeo
+22:54:20.370 rojo fijo
+22:54:20.390 rojo parpadeo
+22:54:20.450 verde
+22:54:20.668 rojo parpadeo
+22:54:20.789 rojo fijo
+22:54:22.827 rojo parpadeo
+22:54:23.107 verde
+22:54:26.684 rojo parpadeo
+22:54:27.743 rojo fijo
+22:54:27.883 rojo parpadeo
+22:54:27.903 verde
+22:54:28.003 rojo parpadeo
+22:54:28.143 rojo fijo
+22:54:29.403 rojo parpadeo
+22:54:29.442 verde
+22:54:29.562 rojo parpadeo
+22:54:29.883 verde
+22:54:35.068 rojo parpadeo
+22:54:35.888 verde
+22:54:41.264 rojo parpadeo
+22:54:41.284 verde
+22:54:41.304 rojo parpadeo
+22:54:41.324 verde
+22:54:41.344 rojo parpadeo
+22:54:42.523 verde
+22:54:47.769 rojo parpadeo
+22:54:49.128 verde
+22:54:54.164 rojo parpadeo
+22:54:54.184 verde
+22:54:54.204 rojo parpadeo
+22:54:54.224 verde
+22:54:54.244 rojo parpadeo
+22:54:55.723 verde
+22:54:55.743 rojo parpadeo
+22:54:55.783 verde
+22:55:00.670 rojo parpadeo
+22:55:00.691 verde
+22:55:00.750 rojo parpadeo
+22:55:02.329 verde
+22:55:07.165 rojo parpadeo
+22:55:07.185 verde
+22:55:07.205 rojo parpadeo
+22:55:08.924 verde
+22:55:13.661 rojo parpadeo
+22:55:13.681 verde
+22:55:13.711 rojo parpadeo
+22:55:13.721 verde
+22:55:13.741 rojo parpadeo
+22:55:15.631 verde
+22:55:23.805 rojo fijo (FAULT)
+22:55:37.794 verde
+22:55:39.482 rojo parpadeo
+22:55:40.062 rojo fijo
+22:55:41.111 rojo parpadeo
+22:55:41.950 verde
+22:55:45.926 rojo parpadeo
+22:55:46.346 rojo fijo
+22:55:48.124 rojo parpadeo
+22:55:48.624 verde
+22:55:52.371 rojo parpadeo
+22:55:59.777 rojo fijo
