@@ -65,21 +65,93 @@ The model, the link, the view and what the tests measured are in
 
 ## With open-crank: the virtual cab
 
-From v0.4, `ohm_cab.py` lets you operate open-crank's crane from a page in
-your browser. It is a node of its own on the CAN bus (`0x31`, "Cab Controller -
+From v0.4 you can operate open-crank's crane from a page in your browser.
+`ohm_cab.py` is a node of its own on the CAN bus (`0x31`, "Cab Controller -
 Primary" in J1939's address table) and sends the levers, the hand throttle and
 the fault reset. The page shows the instruments a cab shows, all read from the
 bus: engine speed, coolant, oil pressure, the engine's and the controller's
 lamps, and the load moment limiter's bar with its warning, its cut and a
-buzzer. It needs open-crank v1.2.0's free operation (`--cab`), and it is
-served on this machine only, with Python's standard library.
+buzzer. It is served on this machine only, with Python's standard library.
+
+What you need:
+- open-crank `v1.2.0`, checked out next to this repository (`../open-crank`);
+- a virtual CAN bus;
+- four terminals.
+
+Start each terminal in this repository's folder.
+
+**1. Once: build open-crank `v1.2.0` and this repository's Python.**
 
 ```bash
-"$PY" ohm_cab.py vcan0 --open
-<open-crank>/build/open-crank-mc vcan0 --claim --crane &
-<open-crank>/build/open-crank-accept vcan0 <open-crank>/scenarios/crane_mj/free_operation.csv \
-    --machine crane_mj --peer "$PY $PWD/ohm_cosim.py" --cab 0x31
+git clone https://github.com/Open-Heavy-Machinery/open-crank ../open-crank   # if it is not there yet
+git -C ../open-crank checkout v1.2.0
+git -C ../open-crank submodule update --init --recursive
+(cd ../open-crank && external/open-tick/tools/profile/install.sh)
+cmake -S ../open-crank -B ../open-crank/build -DCMAKE_BUILD_TYPE=Release
+cmake --build ../open-crank/build -j --target open-crank-accept open-crank-mc
+tools/install.sh
 ```
+
+**2. Once per boot: a virtual CAN bus, `vcan0`.**
+
+```bash
+sudo modprobe vcan
+sudo ip link add dev vcan0 type vcan
+sudo ip link set up vcan0
+```
+
+**3. Terminal 1: the controller.** open-crank's reference controller stands in
+for the board. Leave it running.
+
+```bash
+../open-crank/build/open-crank-mc vcan0 --claim --crane
+```
+
+**4. Terminal 2: the 3D view.** This step is optional. A window opens and stays
+still until step 6.
+
+```bash
+PY=$(tools/install.sh)
+"$PY" ohm_view.py --state udp
+```
+
+**5. Terminal 3: the cab.** The page opens at `http://127.0.0.1:8765/`.
+Click **Enable buzzer** on it.
+
+```bash
+PY=$(tools/install.sh)
+"$PY" ohm_cab.py vcan0 --open
+```
+
+**6. Terminal 4: the run.** This starts MuJoCo's crane and the engine (the
+engine starts at 0.5 s). The crane starts with 20 t on a 30 m boom at 60°.
+open-crank's oracle grades the run as it goes.
+
+```bash
+PY=$(tools/install.sh)
+../open-crank/build/open-crank-accept vcan0 ../open-crank/scenarios/crane_mj/free_operation.csv \
+    --machine crane_mj --peer "$PY $PWD/ohm_cosim.py" --cab 0x31 --verdicts verdicts.csv
+```
+
+**7. Operate.** Click on the page first, so that it has the keyboard.
+
+| Keys | Master switch | Movement |
+|---|---|---|
+| `←` `→` | right | boom up, boom down |
+| `↑` `↓` | right | hook down, hook up |
+| `W` `S` | left | telescope out, in |
+| `A` `D` | left | slew left, right |
+
+The sliders do the same. `Space` returns every lever to 0, and `R` is the fault
+reset. Hold `→` (boom down) to reach the limiter: its pre-warning comes on
+from 90 %, and the cut and the buzzer at 100 %.
+
+**8. Stop.** Press Ctrl+C in terminal 4 first. It prints the verdict of each
+criterion and writes `verdicts.csv`. Then press Ctrl+C in terminals 3 and 1,
+and close the view. To remove the bus, run `sudo ip link delete vcan0`.
+
+Without MuJoCo, use `--machine crane` in step 6 and leave out `--peer`. The
+crane is then open-crank's own kinematic one, and the 3D view stays still.
 
 The controls, the instruments, where the layout comes from and what the tests
 measured are in [docs/cab.md](docs/cab.md).

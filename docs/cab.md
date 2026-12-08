@@ -8,16 +8,19 @@ A person operates [open-crank](https://github.com/Open-Heavy-Machinery/open-cran
 
 It needs open-crank [`v1.2.0`](https://github.com/Open-Heavy-Machinery/open-crank/releases/tag/v1.2.0). Its free operation (`--cab`) leaves the levers to another node and grades the run on what holds whatever the operator does ([acceptance.md](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.2.0/docs/acceptance.md#free-operation-v12)).
 
-```bash
-PY=$(tools/install.sh)
-"$PY" ohm_cab.py vcan0 --open                     # the cab at 0x31; the page at http://127.0.0.1:8765/
-<open-crank>/build/open-crank-mc vcan0 --claim --crane &
-<open-crank>/build/open-crank-accept vcan0 <open-crank>/scenarios/crane_mj/free_operation.csv \
-    --machine crane_mj --peer "$PY $PWD/ohm_cosim.py" --cab 0x31 --verdicts verdicts.csv
-"$PY" ohm_view.py --state udp                     # optional: the crane in MuJoCo, beside the page
-```
+**To run it,** follow the steps in the [README](../README.md#with-open-crank-the-virtual-cab):
+1. build open-crank `v1.2.0` next to this repository;
+2. create `vcan0`;
+3. start the reference controller;
+4. start the 3D view (optional);
+5. start the cab;
+6. start the run (`open-crank-accept` with the free scenario and `--cab 0x31`);
+7. operate;
+8. stop with Ctrl+C on the run, which prints and writes its verdicts.
 
-The engine starts from the scenario. Ctrl+C on `open-crank-accept` ends the run, and it prints and writes its verdicts. `--machine crane` runs the same scenario on open-crank's kinematic crane, with no peer. On a real bus, give `can0` to both, with the controller on its board.
+The engine starts from the scenario. `--machine crane` runs the same scenario on open-crank's kinematic crane, with no peer. On a real bus, use `can0` instead of `vcan0`, with the controller on its board instead of `open-crank-mc`.
+
+`ohm_cab.py`'s options:
 
 | Option | Meaning |
 |---|---|
