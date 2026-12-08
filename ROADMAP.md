@@ -10,7 +10,7 @@ open-crane is the MuJoCo crane of the Open Heavy Machinery family. Its first job
 | **v0.1** | Phase (a): the puppet view. open-crank's crane, posed in MuJoCo from the bus or from a trace | done, [`v0.1.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.1.0) (2026-12-07): built and tested in CI ([docs/puppet-view.md](docs/puppet-view.md)), and on the board ([evidence](docs/measurements/2026-12-07-board-view/)) |
 | **v0.2** | Phase (b), cut 1: open-crank's crane in MuJoCo, in lockstep with its bench (SIL, CI) | done, [`v0.2.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.2.0) (2026-12-08): [#6](https://github.com/Open-Heavy-Machinery/open-crane/pull/6), with open-crank [`v1.1.0`](https://github.com/Open-Heavy-Machinery/open-crank/releases/tag/v1.1.0) ([docs/cosim.md](docs/cosim.md)) |
 | **v0.3** | Phase (b), cut 2: the controller's board on a real bus against MuJoCo in real time, the demo | done, [`v0.3.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.3.0) (2026-12-08): [#8](https://github.com/Open-Heavy-Machinery/open-crane/pull/8), with open-crank [#95](https://github.com/Open-Heavy-Machinery/open-crank/pull/95); measured on the board ([evidence](docs/measurements/2026-12-08-board-cosim/)) |
-| v0.4 | The virtual cab: operate open-crank's crane from a page, with the instruments a cab shows, as a node of its own on the bus | *(planned)*, designed with the maintainer on 2026-12-08 |
+| **v0.4** | The virtual cab: operate open-crank's crane from a page, with the instruments a cab shows, as a node of its own on the bus | done, [`v0.4.0`](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.4.0) (2026-12-08): [#11](https://github.com/Open-Heavy-Machinery/open-crane/pull/11), with open-crank [`v1.2.0`](https://github.com/Open-Heavy-Machinery/open-crank/releases/tag/v1.2.0); on `vcan` in CI ([docs/cab.md](docs/cab.md)) |
 | v0.5 | This model brought to the LTM 1400-6.1's published specifications | *(planned)*, design to come |
 
 ## v0.1: the puppet view (phase a)
@@ -86,9 +86,9 @@ MuJoCo computes the crane's mechanics and open-crank turns them into torque on e
 
 **Out of phase (b).** The LTM 1400-6.1 (v0.5); a configurable calibration in open-crank's controller; the Tang and Level 2 in the loop with MuJoCo; the carrier on its outriggers with contact and tipping (after v0.3, deferred by the maintainer, not dropped); tipping fed back into the limiter.
 
-## v0.4: the virtual cab *(planned)*
+## v0.4: the virtual cab
 
-**Status:** built in [#11](https://github.com/Open-Heavy-Machinery/open-crane/pull/11): `ohm_cab.py`, its page and [docs/cab.md](docs/cab.md). All six exit criteria are met on `vcan`, against open-crank `v1.2.0`'s free operation, with `crane` and with `crane_mj` and this repository's peer. Not yet released. On the board, the demo's own session follows.
+**Status:** done, released as `v0.4.0` (2026-12-08): [#11](https://github.com/Open-Heavy-Machinery/open-crane/pull/11), with `ohm_cab.py`, its page and [docs/cab.md](docs/cab.md). All six exit criteria are met on `vcan`, against open-crank `v1.2.0`'s free operation, with `crane` and with `crane_mj` and this repository's peer ([run 47993298216](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47993298216)). On the board, the demo's own session follows.
 
 **Goal.** A person operates open-crank's crane as from a cab: levers, a hand throttle and a fault reset on a page, and the instruments a real cab shows, all through the CAN bus. It is the first cut of the maintainer's demo: a person operates the crane, its controller is a real board on a real bus, its mechanics are MuJoCo's, and when the load is too much the board's load moment limiter stops the movement. It needs open-crank [`v1.2.0`](https://github.com/Open-Heavy-Machinery/open-crank/releases/tag/v1.2.0), whose free operation (`--cab`) leaves the levers to another node and grades the run on what holds whatever the operator does ([acceptance.md](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.2.0/docs/acceptance.md#free-operation-v12)).
 
