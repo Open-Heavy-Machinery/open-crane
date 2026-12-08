@@ -31,8 +31,10 @@ In run3 and run4 the maintainer saw the LEDs follow the cab's limiter bar and th
 ## run2: the bus, not the software
 
 - **The Level 2 board was running.** It had been halted at the start of the session. From 19:37:02 at the latest, eleven minutes before the run, its ECU sent EEC1 at `0x00` at 100 Hz with no bench running, and then next to the bench's engine A. It had restarted in between, most likely when it was unplugged and plugged back in. The Level 1 controller never reached RUN: it sent its limiter as "not available" from 4.5 s, so Z6 and Z10 failed and the crane did not answer the levers.
-- **Then the bus lost its terminator.** At 19:48:04 the PC stopped receiving: the `can0` RX counter stayed still, with 48 455 frames dropped. The Level 1 board kept sending, with its error counters at 0. By the maintainer's account, the Level 2 board powers the terminator at its end of the bus, and unplugging it (here, to keep it out of the picture) took the terminator away. The resistance between CANH and CANL was not measured.
-- **What fixed it:** the Level 2 board was plugged back in, `slcand` was restarted and the Level 2 board was halted again (OpenOCD `reset halt`).
+- **Then the PC stopped receiving.** At 19:48:04 the `can0` RX counter stopped moving, with 48 455 frames dropped, while the PC's own frames still went out. The Level 1 board kept sending, with its transmit and receive error counters at 0, so its frames were still acknowledged on the wire. What stopped was the CANable's path to the PC, not the bus. Around then the Level 2 board was unplugged.
+- **Not the terminator.** We first suspected that unplugging the Level 2 board had taken away a terminator. A test at 20:31 refuted it. The terminator at that end is a loose 120 Ω resistor, which needs no power. With the Level 2 board unplugged, the bus ran clean: 3013 frames from the Level 1 board in 10 s, none dropped. A scripted `luff_down_overload` then passed 13 of 13 on the board, with no frame dropped in 39 s.
+- **The cause is not known.** Two explanations fit and were not told apart: the CANable or `slcan` hung under the extra load of the Level 2 board's ECU traffic (hence the dropped frames), or the unplugging hung it. It did not happen again.
+- **What fixed it:** restarting `slcand`. The Level 2 board was plugged back in at the same time and halted again (OpenOCD `reset halt`).
 - **The cab** lost its receive thread when `can0` went down (`OSError: [Errno 100] Network is down`, `run2/cab.log`). It kept serving the page, sent nothing more, and reported 0 send errors at the end.
 
 ## The set-up
@@ -42,7 +44,7 @@ In run3 and run4 the maintainer saw the LEDs follow the cab's limiter bar and th
   - for run1, v1.2.0's `oc-stm32g4-demo-crane`, `.bin` md5 `25f97c268255d89e4de5b2526609ed9f`, the same image as in [the v0.3 series](../2026-12-08-board-cosim/README.md);
   - from run2, #100's `11e1232`, `.bin` md5 `3fc0a7c7606b9c810c87d722767adfe2`. The board was reset through its ST-LINK before run3 and run4.
 - **The LEDs**: green on PB4, red on PB6, each through 1 kΩ to the LED and on to GND.
-- **The bus**: a CANable 2 on `can0` at 250 kbit/s, with the board's MCP2562FD. The Level 2 board (ST-LINK `<L2 serial>`) was halted (OpenOCD `reset halt`) and stayed plugged in, for the terminator it powers. The Tang was plugged in and not used.
+- **The bus**: a CANable 2 on `can0` at 250 kbit/s, with the board's MCP2562FD. The Level 2 board (ST-LINK `<L2 serial>`) was halted (OpenOCD `reset halt`) and stayed plugged in; the bus works without it too (see run2). The Tang was plugged in and not used.
 - **open-crane**: `174b075` (`main` after #13; the code as at v0.4.0). MuJoCo 3.17.0, NumPy 1.26.4 and CPython 3.10.12 came through `tools/install.sh`.
 - **The commands**, from open-crank's directory, each run in its own folder:
   ```bash
