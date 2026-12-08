@@ -1,0 +1,143 @@
+23:02:09.480 apagado (WAIT_ENGINE; la trama dice STOP)
+23:02:11.718 verde
+23:02:18.922 rojo parpadeo
+23:02:18.932 verde
+23:02:19.012 rojo parpadeo
+23:02:19.032 verde
+23:02:19.112 rojo parpadeo
+23:02:19.132 verde
+23:02:19.212 rojo parpadeo
+23:02:19.232 verde
+23:02:19.312 rojo parpadeo
+23:02:19.332 verde
+23:02:19.411 rojo parpadeo
+23:02:19.431 verde
+23:02:19.491 rojo parpadeo
+23:02:19.531 verde
+23:02:19.591 rojo parpadeo
+23:02:19.631 verde
+23:02:19.701 rojo parpadeo
+23:02:19.731 verde
+23:02:19.771 rojo parpadeo
+23:02:19.831 verde
+23:02:19.871 rojo parpadeo
+23:02:19.931 verde
+23:02:19.971 rojo parpadeo
+23:02:20.041 verde
+23:02:20.061 rojo parpadeo
+23:02:20.131 verde
+23:02:20.161 rojo parpadeo
+23:02:31.121 rojo fijo
+23:02:31.221 rojo parpadeo
+23:02:31.720 rojo fijo
+23:02:31.980 rojo parpadeo
+23:02:32.420 rojo fijo
+23:02:35.816 rojo parpadeo
+23:02:36.396 rojo fijo
+23:02:36.536 rojo parpadeo
+23:02:37.215 rojo fijo
+23:02:37.315 rojo parpadeo
+23:02:37.914 rojo fijo
+23:02:38.014 rojo parpadeo
+23:02:38.614 rojo fijo
+23:02:38.734 rojo parpadeo
+23:02:39.213 rojo fijo
+23:02:44.140 rojo parpadeo
+23:02:44.718 rojo fijo
+23:02:44.839 rojo parpadeo
+23:02:45.517 rojo fijo
+23:02:45.617 rojo parpadeo
+23:02:46.296 rojo fijo
+23:02:46.416 rojo parpadeo
+23:02:46.816 rojo fijo
+23:02:47.755 rojo parpadeo
+23:02:48.115 rojo fijo
+23:02:51.312 rojo parpadeo
+23:02:52.801 verde
+23:02:53.340 rojo parpadeo
+23:02:53.761 verde
+23:02:54.820 rojo parpadeo
+23:02:55.340 verde
+23:02:55.479 rojo parpadeo
+23:02:56.477 rojo fijo
+23:03:00.054 rojo parpadeo
+23:03:01.294 verde
+23:03:03.072 rojo parpadeo
+23:03:04.271 rojo fijo
+23:03:08.537 rojo parpadeo
+23:03:09.656 verde
+23:03:11.075 rojo parpadeo
+23:03:12.034 rojo fijo
+23:03:16.741 rojo parpadeo
+23:03:17.602 verde
+23:03:19.240 rojo parpadeo
+23:03:20.240 rojo fijo
+23:03:23.576 rojo parpadeo
+23:03:24.096 verde
+23:03:27.813 rojo parpadeo
+23:03:28.313 rojo fijo
+23:03:28.333 rojo parpadeo
+23:03:28.573 rojo fijo
+23:03:31.720 rojo parpadeo
+23:03:32.380 verde
+23:03:35.597 rojo parpadeo
+23:03:36.117 rojo fijo
+23:03:41.352 rojo parpadeo
+23:03:43.051 verde
+23:03:45.959 rojo parpadeo
+23:03:47.037 rojo fijo
+23:03:47.057 rojo parpadeo
+23:03:47.197 rojo fijo
+23:03:47.217 rojo parpadeo
+23:03:47.417 rojo fijo
+23:03:47.437 rojo parpadeo
+23:03:47.517 rojo fijo
+23:03:47.537 rojo parpadeo
+23:03:47.617 rojo fijo
+23:03:51.334 rojo parpadeo
+23:03:51.454 rojo fijo
+23:03:51.474 rojo parpadeo
+23:03:51.594 rojo fijo
+23:03:51.614 rojo parpadeo
+23:03:51.674 rojo fijo
+23:03:51.704 rojo parpadeo
+23:03:51.734 rojo fijo
+23:03:51.754 rojo parpadeo
+23:03:51.834 rojo fijo
+23:03:51.854 rojo parpadeo
+23:03:51.934 rojo fijo
+23:03:51.954 rojo parpadeo
+23:03:52.034 rojo fijo
+23:03:52.093 rojo parpadeo
+23:03:52.133 rojo fijo
+23:03:52.153 rojo parpadeo
+23:03:52.853 verde
+23:03:54.032 rojo parpadeo
+23:03:54.731 verde
+23:03:55.091 rojo parpadeo
+23:03:57.760 rojo fijo
+23:03:57.780 rojo parpadeo
+23:03:58.220 rojo fijo
+23:03:58.840 rojo parpadeo
+23:04:00.537 verde
+23:04:03.035 rojo parpadeo
+23:04:04.274 rojo fijo
+23:04:07.312 rojo parpadeo
+23:04:08.431 verde
+23:04:10.660 rojo parpadeo
+23:04:11.718 rojo fijo
+23:04:15.554 rojo parpadeo
+23:04:16.733 verde
+23:04:18.291 rojo parpadeo
+23:04:19.480 rojo fijo
+23:04:23.837 rojo parpadeo
+23:04:25.076 verde
+23:04:26.454 rojo parpadeo
+23:04:28.053 rojo fijo
+23:04:31.581 rojo parpadeo
+23:04:32.800 verde
+23:04:35.397 rojo parpadeo
+23:04:40.552 verde
+23:04:44.341 rojo parpadeo
+23:04:48.196 verde
+23:08:26.314 rojo fijo

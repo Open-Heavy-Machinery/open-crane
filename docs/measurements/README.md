@@ -101,3 +101,7 @@ The virtual cab ([v0.4](../cab.md)) operating open-crank's crane, with the Level
 ## The limiter's cut held, on the board (open-crank v1.3.0)
 
 open-crank v1.3.0 holds the limiter's cut until the lever returns to neutral (SR-43). On the Level 1 board against MuJoCo's crane: nine scenarios, 113 of 113 criteria; the control without the hold fails H1; and operated from the cab, a held cut never reopened, where the demo's runs saw it reopen 10 and 15 times ([2026-12-08-lmb-hold-board/](2026-12-08-lmb-hold-board/)).
+
+## The demo again, with open-crank v1.3.0
+
+The demo of cut 1 recorded again, with the limiter's cut held (SR-43) and the LEDs on the Level 1 board. Measured on 2026-12-08: four runs; with a single cab page, no held cut reopened. run4 passed 15 of 15 with no late step. run1, the recorded run, passed 15 of 15 but had one late step. run2 pulled the board's CAN cable out on purpose, and run3 had two cab pages open, whose neutral levers released the hold as specified ([2026-12-08-demo-v130-board/](2026-12-08-demo-v130-board/)).
