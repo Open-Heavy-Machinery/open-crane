@@ -1,0 +1,12 @@
+== run3
+  hoist up  episodes  0  held outside STOP    0.0 s  reopenings   0  max spool   0.0 %
+  luff down episodes  1  held outside STOP   30.9 s  reopenings  15  max spool 100.0 %
+  tele out  episodes  1  held outside STOP    0.0 s  reopenings   0  max spool   0.0 %
+== run4
+  hoist up  episodes  1  held outside STOP    5.5 s  reopenings   3  max spool  55.2 %
+  luff down episodes  4  held outside STOP   18.3 s  reopenings   7  max spool 100.0 %
+  tele out  episodes  1  held outside STOP    0.0 s  reopenings   0  max spool   0.0 %
+== run5
+  hoist up  episodes  1  held outside STOP   45.6 s  reopenings   0  max spool   0.0 %
+  luff down episodes  1  held outside STOP   71.6 s  reopenings   0  max spool   0.0 %
+  tele out  episodes  1  held outside STOP    5.9 s  reopenings   0  max spool   0.0 %
