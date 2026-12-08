@@ -63,6 +63,27 @@ draws it, the hook's sway included, and only listens.
 The model, the link, the view and what the tests measured are in
 [docs/cosim.md](docs/cosim.md); `tests/test_cosim.py` checks them.
 
+## With open-crank: the virtual cab
+
+From v0.4, `ohm_cab.py` lets you operate open-crank's crane from a page in
+your browser. It is a node of its own on the CAN bus (`0x31`, "Cab Controller -
+Primary" in J1939's address table) and sends the levers, the hand throttle and
+the fault reset. The page shows the instruments a cab shows, all read from the
+bus: engine speed, coolant, oil pressure, the engine's and the controller's
+lamps, and the load moment limiter's bar with its warning, its cut and a
+buzzer. It needs open-crank v1.2.0's free operation (`--cab`), and it is
+served on this machine only, with Python's standard library.
+
+```bash
+"$PY" ohm_cab.py vcan0 --open
+<open-crank>/build/open-crank-mc vcan0 --claim --crane &
+<open-crank>/build/open-crank-accept vcan0 <open-crank>/scenarios/crane_mj/free_operation.csv \
+    --machine crane_mj --peer "$PY $PWD/ohm_cosim.py" --cab 0x31
+```
+
+The controls, the instruments, where the layout comes from and what the tests
+measured are in [docs/cab.md](docs/cab.md).
+
 ## Files
 
 | File | What it does |
