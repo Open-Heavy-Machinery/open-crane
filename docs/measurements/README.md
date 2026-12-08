@@ -97,3 +97,7 @@ In run 1 the window stopped taking frames for 5.7 s, 7.2 s into the scenario. Ab
 ## The demo's cut 1 on the board
 
 The virtual cab ([v0.4](../cab.md)) operating open-crank's crane, with the Level 1 board as the controller, in free operation against MuJoCo's crane. The maintainer drove it into the limiter's cut. Measured on 2026-12-08: three of four runs passed 15 of 15 criteria; the fourth was invalid for a bus fault on the bench ([2026-12-08-demo-cut1-board/](2026-12-08-demo-cut1-board/)).
+
+## The limiter's cut held, on the board (open-crank v1.3.0)
+
+open-crank v1.3.0 holds the limiter's cut until the lever returns to neutral (SR-43). On the Level 1 board against MuJoCo's crane: nine scenarios, 113 of 113 criteria; the control without the hold fails H1; and operated from the cab, a held cut never reopened, where the demo's runs saw it reopen 10 and 15 times ([2026-12-08-lmb-hold-board/](2026-12-08-lmb-hold-board/)).
