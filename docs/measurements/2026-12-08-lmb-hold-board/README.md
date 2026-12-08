@@ -5,7 +5,7 @@ open-crank [v1.3.0](https://github.com/Open-Heavy-Machinery/open-crank/releases/
 **Result: the cut holds.**
 - **Scripted:** the eight `crane_mj` scenarios and the new `luff_down_held` pass 113 of 113 criteria on the board, with no late step.
 - **The control:** on open-crank v1.2.0's firmware, without the hold, `luff_down_held` fails H1.
-- **Operated:** with the maintainer operating from the virtual cab (`run5`), a cut movement held that way for two minutes in all never reopened. In the demo's run3 and run4, without the hold, it reopened 10 and 15 times.
+- **Operated:** with the maintainer operating from the virtual cab (`run5`), a cut movement held that way for two minutes in all never reopened. In the demo's run3 and run4, without the hold, it reopened 15 and 10 times.
 
 ## The scripted series (`runs/`)
 
