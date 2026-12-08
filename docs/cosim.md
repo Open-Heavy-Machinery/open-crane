@@ -91,4 +91,4 @@ Through open-crank's bench (`open-crank-run --machine crane_mj`, the controller 
 - The rope is a one-sided constraint (`solreflimit` 5 ms), not an elastic line; its stretch is not modelled. Its drawn line (`rope_look`) is only the look.
 - The brake valve holds up to 1.5 times the limit, an estimate, as open-crank's factor is.
 - The peak of the cylinder's pressure when a movement stops depends on the actuators' gains, which are a choice for stability at 2 ms, not a hydraulic model.
-- The model is `boom60`'s class (LTM 1130-5.1), not this repository's LTM 1400-6.1 (`crane.xml`); v0.4 brings that one to its published specifications.
+- The model is `boom60`'s class (LTM 1130-5.1), not this repository's LTM 1400-6.1 (`crane.xml`); v0.5 brings that one to its published specifications.
