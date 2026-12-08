@@ -55,6 +55,10 @@ jobs:
         run: |
           OHM_TEST_OUT=cosim "$PY" -E -s tests/test_cosim.py
 
+      - name: The virtual cab's core, headless (tests/test_cab.py; v0.4 criteria 2 and 3, the logic)
+        run: |
+          "$PY" -E -s tests/test_cab.py
+
       # The viewer's self-test opens a hidden GLFW window, so it needs an X
       # server: Xvfb, with Mesa's software OpenGL.
       - name: X server for the viewer's self-test
@@ -148,4 +152,51 @@ jobs:
         with:
           name: vcan-logs
           path: vcan-logs/
+          if-no-files-found: ignore
+
+  cab:
+    # The virtual cab live on a virtual CAN bus against open-crank v1.2.0's free operation
+    # (tests/cab_vcan_check.sh): ROADMAP v0.4 criteria 1 to 4, the page in headless Chrome, and the
+    # crane driven from the cab, kinematic and in MuJoCo with this repository's peer.
+    name: the cab on vcan against open-crank v1.2.0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Open-Heavy-Machinery/open-crank
+          ref: v1.2.0
+          path: open-crank
+          submodules: true
+
+      - name: open-crane's Python (tools/install.sh)
+        run: |
+          PY=$(tools/install.sh)
+          echo "PY=$PY" >> "$GITHUB_ENV"
+
+      - name: open-crank v1.2.0, built
+        working-directory: open-crank
+        run: |
+          external/open-tick/tools/profile/install.sh
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j --target open-crank-accept open-crank-mc
+
+      - name: The vcan module, and unprivileged user namespaces
+        run: |
+          sudo modprobe vcan || { sudo apt-get update -q; sudo apt-get install -y -q "linux-modules-extra-$(uname -r)"; sudo modprobe vcan; }
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      - name: The browser for the page's check
+        run: google-chrome --version || chromium --version
+
+      - name: The cab live on vcan (tests/cab_vcan_check.sh, in unshare -rn; crane and crane_mj)
+        run: CAB_OUT=cab-logs unshare -rn tests/cab_vcan_check.sh open-crank/build "$PY" crane crane_mj
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cab-logs
+          path: cab-logs/
           if-no-files-found: ignore

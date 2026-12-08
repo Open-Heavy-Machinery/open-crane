@@ -88,6 +88,8 @@ MuJoCo computes the crane's mechanics and open-crank turns them into torque on e
 
 ## v0.4: the virtual cab *(planned)*
 
+**Status:** built in [#11](https://github.com/Open-Heavy-Machinery/open-crane/pull/11): `ohm_cab.py`, its page and [docs/cab.md](docs/cab.md). All six exit criteria are met on `vcan`, against open-crank `v1.2.0`'s free operation, with `crane` and with `crane_mj` and this repository's peer. Not yet released. On the board, the demo's own session follows.
+
 **Goal.** A person operates open-crank's crane as from a cab: levers, a hand throttle and a fault reset on a page, and the instruments a real cab shows, all through the CAN bus. It is the first cut of the maintainer's demo: a person operates the crane, its controller is a real board on a real bus, its mechanics are MuJoCo's, and when the load is too much the board's load moment limiter stops the movement. It needs open-crank [`v1.2.0`](https://github.com/Open-Heavy-Machinery/open-crank/releases/tag/v1.2.0), whose free operation (`--cab`) leaves the levers to another node and grades the run on what holds whatever the operator does ([acceptance.md](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.2.0/docs/acceptance.md#free-operation-v12)).
 
 **The boundary.** Any CAN node that speaks open-crank's documented messages can operate the crane. The cab is one such node, and it needs nothing from open-crank's `portable/`. It uses no message of its own: OC_CRANE_LEVERS and OC_OPERATOR out, and only what the bus already carries in ([bus-interface.md](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.2.0/docs/bus-interface.md)).
@@ -117,12 +119,12 @@ MuJoCo computes the crane's mechanics and open-crank turns them into torque on e
 - Any change to `drive_crane.py`, `crane_core.py`, `gen_crane.py` or `crane.xml`.
 
 **Exit criteria.**
-- [ ] 1. **Levers to spools:** on `vcan`, with open-crank `v1.2.0`'s free scenario and its reference controller, a slider moved in a headless test makes that spool's command in the controller's OC_CRANE_VALVES move, with the slider's sign and beyond its 0.05 % resolution, within two lever periods (40 ms) of the cab's first frame carrying it.
-- [ ] 2. **A quiet page:** the cab sends neutral levers within 200 ms of the page's last heartbeat (a test).
-- [ ] 3. **Instruments:** every instrument shows the bus's value within the message's resolution. A test decodes the event stream and compares it with the frames.
-- [ ] 4. **The LMI:** a run into overload, driven by the cab's own controls, lights the warning at 90 %, then the cut and the buzzer at 100 %.
-- [ ] 5. **No new dependency,** and CI green on Ubuntu 22.04 and 24.04. `ohm_view.py` and `ohm/view.py` still send nothing.
-- [ ] 6. **Docs:** the README, this ROADMAP and `docs/cab.md`.
+- [x] 1. **Levers to spools:** on `vcan`, with open-crank `v1.2.0`'s free scenario and its reference controller, a slider moved in a headless test makes that spool's command in the controller's OC_CRANE_VALVES move, with the slider's sign and beyond its 0.05 % resolution, within two lever periods (40 ms) of the cab's first frame carrying it. *`tests/cab_vcan_check.sh`, measured on the bus's own receive times: each of the four levers, and slew both ways, in 9.0 to 9.3 ms on `crane` and 1.6 to 1.7 ms on `crane_mj`; the first luff step is +0.50 %. `tests/cab_browser_check.py` moves the page's slider and holds its keys in headless Chrome, and the cab sends them.*
+- [x] 2. **A quiet page:** the cab sends neutral levers within 200 ms of the page's last heartbeat (a test). *Ten runs on `vcan`, 150.2 to 168.9 ms; closing the page in headless Chrome gives the same.*
+- [x] 3. **Instruments:** every instrument shows the bus's value within the message's resolution. A test decodes the event stream and compares it with the frames. *40 random values per message, each within half its step. The load and the radius, which the cab computes, are within what half a step of their inputs allows. DM1's lamps match in every combination, in one frame and as a BAM. Each message is flagged stale after its own threshold. `tests/test_cab.py` also checks the cab against open-crank's own frames.*
+- [x] 4. **The LMI:** a run into overload, driven by the cab's own controls, lights the warning at 90 %, then the cut and the buzzer at 100 %. *Luffing down with 20 t: on `crane`, the warning at 90.0 % and the cut at 100.0 % with the buzzer; on `crane_mj`, the warning at 90.5 % and the cut with the buzzer. In every event in the stop, the luff spool is 0. Each run, stopped with Ctrl+C, passes open-crank's 15 criteria. With MuJoCo the cut can release and return while the lever is held ([docs/cab.md](docs/cab.md#what-the-cab-showed)).*
+- [x] 5. **No new dependency,** and CI green on Ubuntu 22.04 and 24.04. `ohm_view.py` and `ohm/view.py` still send nothing. *`ohm_cab.py` uses Python's standard library only, and the lock is unchanged. The CI job `cab` runs the live checks on Ubuntu 24.04, and `tests/test_cab.py` runs on both. No call that sends in `ohm/` (the cab's core included) or `ohm_view.py`.*
+- [x] 6. **Docs:** the README, this ROADMAP and `docs/cab.md`. *The README's section "With open-crank: the virtual cab" points to [docs/cab.md](docs/cab.md): running it, the address, the controls and instruments, the sources and the estimates, what the cab showed, the tests and the limits.*
 
 ## Later, not numbered
 

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- open-crane's virtual cab (v0.4), served by ohm_cab.py on 127.0.0.1 only. The layout follows real
+     cabs' operating manuals, cited in docs/cab.md, with no brand's design copied: the two master
+     switches on the armrests, the limiter's display with its bar and its two lamps, the engine's
+     display with its warning and stop lamps. Every instrument shows what the bus carries. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>open-crane · virtual cab</title>
+<style>
+  :root { --bg:#0e1116; --panel:#161b22; --line:#30363d; --text:#e6edf3; --dim:#8b949e;
+          --green:#3fb950; --amber:#d29922; --red:#f85149; --blue:#58a6ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui, sans-serif; }
+  header { display:flex; gap:16px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  header .st { color:var(--dim); font-family:ui-monospace, monospace; font-size:12px; }
+  header .st b { color:var(--text); font-weight:500; }
+  #sound { margin-left:auto; }
+  main { display:grid; grid-template-columns: 260px 1fr 260px; gap:12px; padding:12px; max-width:1280px; margin:0 auto; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin:0 0 10px; font-weight:600; }
+  .mid { display:grid; gap:12px; }
+  .pad { position:relative; width:180px; height:180px; margin:6px auto 12px; border:1px solid var(--line);
+         border-radius:50%; background:radial-gradient(circle, #1c2230 0, #11151c 70%); }
+  .pad .dot { position:absolute; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%;
+              background:var(--blue); left:50%; top:50%; box-shadow:0 0 12px #58a6ff88; }
+  .pad .lbl { position:absolute; font-size:11px; color:var(--dim); }
+  .ax { margin:8px 0; }
+  .ax label { display:flex; justify-content:space-between; font-size:12px; color:var(--dim); }
+  .ax label b { color:var(--text); font-family:ui-monospace, monospace; font-weight:500; }
+  input[type=range] { width:100%; accent-color:var(--blue); }
+  .keys { font-size:12px; color:var(--dim); margin-top:8px; }
+  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 5px; font-size:11px; color:var(--text); }
+  .lmi { display:grid; grid-template-columns: 1fr auto; gap:12px; align-items:start; }
+  .bar { position:relative; height:34px; border:1px solid var(--line); border-radius:6px; overflow:hidden;
+         background:linear-gradient(90deg, #12301a 0 72%, #3a2c0b 72% 80%, #3d1414 80% 100%); }
+  .bar .fill { position:absolute; left:0; top:0; bottom:0; width:0; background:var(--green); opacity:.9; }
+  .bar .mark { position:absolute; top:0; bottom:0; width:2px; background:#fff6; }
+  .bar .pct { position:absolute; right:8px; top:6px; font:600 16px ui-monospace, monospace; }
+  .scale { position:relative; height:14px; font-size:11px; color:var(--dim); margin-top:3px; }
+  .scale span { position:absolute; transform:translateX(-50%); }
+  .lamps { display:flex; flex-direction:column; gap:8px; }
+  .lamp { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--dim); white-space:nowrap; }
+  .lamp i { width:18px; height:18px; border-radius:50%; background:#222; border:1px solid var(--line); }
+  .lamp.on.amber i { background:var(--amber); box-shadow:0 0 12px var(--amber); }
+  .lamp.on.red i { background:var(--red); box-shadow:0 0 12px var(--red); }
+  .lamp.on { color:var(--text); }
+  .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:12px; }
+  .cell { border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+  .cell span { display:block; font-size:11px; color:var(--dim); }
+  .cell b { font:500 18px ui-monospace, monospace; }
+  .cell.stale b, .gauge.stale text.v { opacity:.35; }
+  .cell.stale span::after, .gauge.stale .gl::after { content:" · stale"; color:var(--amber); }
+  .engine { display:grid; grid-template-columns: auto 1fr; gap:12px; align-items:center; }
+  .gauge text { fill:var(--text); font-family:ui-monospace, monospace; }
+  .gauge .gl { font-size:11px; color:var(--dim); text-align:center; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  button { background:#21262d; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font:inherit; cursor:pointer; }
+  button:active, button.held { background:#30363d; }
+  button.reset { border-color:var(--red); }
+  .ages { font:12px ui-monospace, monospace; color:var(--dim); display:grid; grid-template-columns: 1fr auto; gap:2px 12px; }
+  .ages .stale { color:var(--amber); }
+  .quiet { color:var(--amber); }
+  footer { color:var(--dim); font-size:12px; padding:0 16px 16px; max-width:1280px; margin:0 auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>open-crane · virtual cab</h1>
+  <span class="st">cab <b id="addr">–</b> · sending <b id="sending">–</b> · <span id="link">connecting…</span></span>
+  <button id="sound" title="Browsers start sound only after a click">Enable buzzer</button>
+</header>
+<main>
+  <!-- Left armrest: master switch 2, slewing (X) and telescoping (Y), as open-crank's levers follow the
+       LTM 1130-5.1's master switches and as the Grove GRT655's left controller (swing, telescope). -->
+  <section id="ms2">
+    <h2>Master switch 2 · left</h2>
+    <div class="pad"><span class="lbl" style="top:4px;left:50%;transform:translateX(-50%)">tele out</span>
+      <span class="lbl" style="bottom:4px;left:50%;transform:translateX(-50%)">tele in</span>
+      <span class="lbl" style="left:6px;top:50%;transform:translateY(-50%)">slew L</span>
+      <span class="lbl" style="right:6px;top:50%;transform:translateY(-50%)">slew R</span><div class="dot"></div></div>
+    <div class="ax"><label>Telescope <b id="v-tele">0 %</b></label><input id="tele" type="range" min="-100" max="100" step="1" value="0"></div>
+    <div class="ax"><label>Slew <b id="v-slew">0 %</b></label><input id="slew" type="range" min="-100" max="100" step="1" value="0"></div>
+    <div class="keys"><kbd>W</kbd> out · <kbd>S</kbd> in · <kbd>A</kbd> slew left · <kbd>D</kbd> slew right</div>
+  </section>
+
+  <div class="mid">
+    <!-- The limiter's display: the utilisation bar in three bands (green to 90 %, yellow to 100 %, red
+         beyond), a pre-warning lamp and an overload lamp with the buzzer, and the crane's data. -->
+    <section>
+      <h2>Load moment limiter</h2>
+      <div class="lmi">
+        <div>
+          <div class="bar" id="bar"><div class="fill" id="fill"></div>
+            <div class="mark" style="left:72%"></div><div class="mark" style="left:80%"></div>
+            <div class="pct" id="pct">–</div></div>
+          <div class="scale"><span style="left:0;transform:none">0</span><span style="left:72%">90</span><span style="left:80%">100</span><span style="right:0;transform:none">125 %</span></div>
+        </div>
+        <div class="lamps">
+          <div class="lamp amber" id="l-warn"><i></i>pre-warning</div>
+          <div class="lamp red" id="l-stop"><i></i>overload cut</div>
+        </div>
+      </div>
+      <div class="grid" id="crane">
+        <div class="cell" data-k="load_t" data-m="sensors" data-d="1" data-u=" t"><span>load</span><b>–</b></div>
+        <div class="cell" data-k="radius_m" data-m="sensors" data-d="2" data-u=" m"><span>radius</span><b>–</b></div>
+        <div class="cell" data-k="luff_deg" data-m="sensors" data-d="2" data-u="°"><span>boom angle</span><b>–</b></div>
+        <div class="cell" data-k="boom_m" data-m="sensors" data-d="2" data-u=" m"><span>boom length</span><b>–</b></div>
+        <div class="cell" data-k="slew_deg" data-m="sensors" data-d="2" data-u="°"><span>slew</span><b>–</b></div>
+        <div class="cell" data-k="rope_m" data-m="sensors" data-d="1" data-u=" m"><span>rope out</span><b>–</b></div>
+      </div>
+    </section>
+    <!-- The engine's display: speed, coolant temperature and oil pressure, the engine's amber warning and
+         red stop lamps (its DM1), and the controller's own red lamp (the controller's DM1). -->
+    <section>
+      <h2>Engine A · superstructure</h2>
+      <div class="engine">
+        <svg class="gauge" id="g-rpm" width="190" height="130" viewBox="0 0 190 130" aria-label="engine speed">
+          <path d="M20 115 A75 75 0 0 1 170 115" fill="none" stroke="#30363d" stroke-width="12"/>
+          <path id="arc-red" d="" fill="none" stroke="#f85149" stroke-width="12"/>
+          <path id="arc" d="" fill="none" stroke="#58a6ff" stroke-width="12"/>
+          <text class="v" id="rpm" x="95" y="100" text-anchor="middle" font-size="26">–</text>
+          <text x="95" y="122" text-anchor="middle" font-size="11" fill="#8b949e">rpm · 0–2500</text>
+        </svg>
+        <div>
+          <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:0">
+            <div class="cell" data-k="coolant_c" data-m="et1" data-d="0" data-u=" °C"><span>coolant</span><b>–</b></div>
+            <div class="cell" data-k="oil_kpa" data-m="efl_p1" data-d="0" data-u=" kPa"><span>oil pressure</span><b>–</b></div>
+          </div>
+          <div class="lamps" style="flex-direction:row;gap:16px;margin-top:10px;flex-wrap:wrap">
+            <div class="lamp amber" id="l-eamber"><i></i>engine warning</div>
+            <div class="lamp red" id="l-ered"><i></i>engine stop</div>
+            <div class="lamp red" id="l-cred"><i></i>controller fault</div>
+          </div>
+        </div>
+      </div>
+      <div class="btns">
+        <span style="color:var(--dim);align-self:center">Hand throttle <b id="thr">off</b></span>
+        <button id="thr-down" title="−50 rpm (−)">−</button><button id="thr-up" title="+50 rpm (+)">+</button>
+        <button id="thr-off" title="off (0)">off</button>
+        <button id="reset" class="reset" title="held while pressed (R)">Fault reset</button>
+        <button id="neutral" title="every lever to 0 (Space)">Neutral</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Right armrest: master switch 1, luffing (X) and hoisting (Y). Pulled back raises the hook, to the
+       left raises the boom (open-crank's bus-interface.md; the GRT655's right controller alike). -->
+  <section id="ms1">
+    <h2>Master switch 1 · right</h2>
+    <div class="pad"><span class="lbl" style="top:4px;left:50%;transform:translateX(-50%)">hoist down</span>
+      <span class="lbl" style="bottom:4px;left:50%;transform:translateX(-50%)">hoist up</span>
+      <span class="lbl" style="left:6px;top:50%;transform:translateY(-50%)">boom up</span>
+      <span class="lbl" style="right:6px;top:50%;transform:translateY(-50%)">boom dn</span><div class="dot"></div></div>
+    <div class="ax"><label>Hoist <b id="v-hoist">0 %</b></label><input id="hoist" type="range" min="-100" max="100" step="1" value="0"></div>
+    <div class="ax"><label>Luff <b id="v-luff">0 %</b></label><input id="luff" type="range" min="-100" max="100" step="1" value="0"></div>
+    <div class="keys"><kbd>↑</kbd> hoist down · <kbd>↓</kbd> hoist up · <kbd>←</kbd> boom up · <kbd>→</kbd> boom down</div>
+    <h2 style="margin-top:16px">Age of each message</h2>
+    <div class="ages" id="ages"></div>
+  </section>
+</main>
+<footer>Every instrument comes from the CAN bus: what the cab sends is what the controller reads. The load and
+the radius are computed from the crane's sensors, as the controller's limiter does. Closing or hiding this page
+sends neutral levers within 200 ms. A held key ramps its lever to full in one second and returns it to 0 when
+released.</footer>
+<script>
+"use strict";
+const AX = ["hoist", "luff", "tele", "slew"];
+const lever = { hoist: 0, luff: 0, tele: 0, slew: 0 };
+let throttle = null, reset = false;
+// Keys of the two master switches: [axis, sign]. Signs as open-crank's levers: + raises the hook, raises
+// the boom, extends the boom, slews anticlockwise seen from above (to the left).
+const KEYS = { KeyW: ["tele", 1], KeyS: ["tele", -1], KeyA: ["slew", 1], KeyD: ["slew", -1],
+               ArrowUp: ["hoist", -1], ArrowDown: ["hoist", 1], ArrowLeft: ["luff", 1], ArrowRight: ["luff", -1] };
+const held = new Set();
+const RAMP_PER_S = 100;   // a held key: full in one second (a choice, docs/cab.md)
+
+function show() {
+  for (const a of AX) {
+    document.getElementById(a).value = lever[a];
+    document.getElementById("v-" + a).textContent = Math.round(lever[a]) + " %";
+  }
+  const pad = (id, x, y) => { const d = document.querySelector(`#${id} .dot`);
+    d.style.left = (50 + x / 2) + "%"; d.style.top = (50 + y / 2) + "%"; };
+  pad("ms2", -lever.slew, -lever.tele);   // slew left (+) is to the left; out (+) is forward, up
+  pad("ms1", -lever.luff, lever.hoist);   // boom up (+) is to the left; hoist up (+) is pulled back, down
+  document.getElementById("thr").textContent = throttle === null ? "off" : throttle + " rpm";
+}
+for (const a of AX) {
+  const el = document.getElementById(a);
+  el.addEventListener("input", () => { lever[a] = Number(el.value); show(); });
+  el.addEventListener("dblclick", () => { lever[a] = 0; show(); });
+}
+function neutral() { for (const a of AX) lever[a] = 0; show(); }
+const setThrottle = (v) => { throttle = v === null ? null : Math.min(2100, Math.max(750, v)); show(); };
+document.getElementById("thr-up").onclick = () => setThrottle(throttle === null ? 1000 : throttle + 50);
+document.getElementById("thr-down").onclick = () => setThrottle(throttle === null ? null : throttle - 50);
+document.getElementById("thr-off").onclick = () => setThrottle(null);
+document.getElementById("neutral").onclick = neutral;
+const rb = document.getElementById("reset");
+const press = (on) => { reset = on; rb.classList.toggle("held", on); };
+rb.addEventListener("pointerdown", () => press(true));
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) rb.addEventListener(ev, () => press(false));
+
+addEventListener("keydown", (e) => {
+  if (KEYS[e.code]) { held.add(e.code); e.preventDefault(); }
+  else if (e.code === "Space") { neutral(); e.preventDefault(); }
+  else if (e.code === "KeyR") press(true);
+  else if (e.key === "+" || e.code === "NumpadAdd") setThrottle(throttle === null ? 1000 : throttle + 50);
+  else if (e.key === "-" || e.code === "NumpadSubtract") setThrottle(throttle === null ? null : throttle - 50);
+  else if (e.key === "0") setThrottle(null);
+});
+addEventListener("keyup", (e) => {
+  if (KEYS[e.code]) { held.delete(e.code); lever[KEYS[e.code][0]] = 0; show(); }   // a master switch springs back
+  else if (e.code === "KeyR") press(false);
+});
+addEventListener("blur", () => { for (const k of held) lever[KEYS[k][0]] = 0; held.clear(); press(false); show(); });
+
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  for (const k of held) { const [a, s] = KEYS[k];
+    lever[a] = Math.max(-100, Math.min(100, lever[a] + s * RAMP_PER_S * dt)); }
+  if (held.size) show();
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+// The controls, every 50 ms: they are the heartbeat too. A hidden tab's timers slow to once a second,
+// so the cab goes quiet and sends neutral levers, as it should.
+setInterval(() => {
+  fetch("/control", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ levers: AX.map((a) => lever[a]), throttle_rpm: throttle, reset }) }).catch(() => {});
+}, 50);
+
+// The buzzer: WebAudio, after a click (browsers refuse sound before one).
+let audio = null, osc = null;
+document.getElementById("sound").onclick = (e) => {
+  audio = audio || new AudioContext(); audio.resume(); e.target.textContent = "Buzzer on"; e.target.disabled = true; };
+function buzzer(on) {
+  if (!audio) return;
+  if (on && !osc) {
+    osc = audio.createOscillator(); const g = audio.createGain(); osc.type = "square"; osc.frequency.value = 2400;
+    g.gain.value = 0.05; osc.connect(g).connect(audio.destination); osc.start();
+  } else if (!on && osc) { osc.stop(); osc = null; }
+}
+
+const fmt = (v, d) => (v === null || v === undefined) ? "n/a" : Number(v).toFixed(d);
+function arc(frac) {   // the gauge's arc from 0 to frac of its half circle
+  const a = Math.PI * (1 - Math.max(0, Math.min(1, frac)));
+  return `M20 115 A75 75 0 0 1 ${(95 + 75 * Math.cos(a)).toFixed(1)} ${(115 - 75 * Math.sin(a)).toFixed(1)}`;
+}
+const redFrom = 2300 / 2500, a0 = Math.PI * (1 - redFrom);
+document.getElementById("arc-red").setAttribute("d",
+  `M${(95 + 75 * Math.cos(a0)).toFixed(1)} ${(115 - 75 * Math.sin(a0)).toFixed(1)} A75 75 0 0 1 170 115`);
+
+function render(s) {
+  const v = s.values, st = s.stale;
+  document.getElementById("addr").textContent = "0x" + s.address.toString(16).padStart(2, "0");
+  document.getElementById("sending").textContent = s.quiet ? "neutral (page quiet)"
+    : s.sending.levers.map((x) => Math.round(x)).join(" / ") + " %";
+  // The limiter: its utilisation and its state, as the controller sends them.
+  const u = st.valves ? null : v.utilisation_pct;
+  const fill = document.getElementById("fill");
+  fill.style.width = (u === null || u === undefined ? 0 : Math.min(u, 125) / 125 * 100) + "%";
+  fill.style.background = v.lmb === "stop" ? "var(--red)" : v.lmb === "warning" ? "var(--amber)" : "var(--green)";
+  document.getElementById("pct").textContent = (u === null || u === undefined) ? (st.valves ? "stale" : "n/a") : u.toFixed(1) + " %";
+  document.getElementById("l-warn").classList.toggle("on", !st.valves && v.lmb === "warning");
+  document.getElementById("l-stop").classList.toggle("on", !st.valves && v.lmb === "stop");
+  for (const c of document.querySelectorAll(".cell[data-k]")) {
+    c.classList.toggle("stale", st[c.dataset.m]);
+    c.querySelector("b").textContent = fmt(v[c.dataset.k], Number(c.dataset.d)) + (v[c.dataset.k] == null ? "" : c.dataset.u);
+  }
+  const g = document.getElementById("g-rpm");
+  g.classList.toggle("stale", st.eec1);
+  document.getElementById("rpm").textContent = fmt(v.rpm, 0);
+  document.getElementById("arc").setAttribute("d", arc((v.rpm || 0) / 2500));
+  document.getElementById("l-eamber").classList.toggle("on", !st.dm1_engine && !!v.engine_amber);
+  document.getElementById("l-ered").classList.toggle("on", !st.dm1_engine && !!v.engine_red);
+  document.getElementById("l-cred").classList.toggle("on", !st.dm1_controller && !!v.controller_red);
+  buzzer(s.buzzer);
+  document.getElementById("ages").innerHTML = Object.entries(s.ages_s).map(([k, a]) =>
+    `<span class="${st[k] ? "stale" : ""}">${k}</span><span class="${st[k] ? "stale" : ""}">${a === null ? "never" : (a * 1000).toFixed(0) + " ms"}</span>`).join("");
+}
+
+const es = new EventSource("/events");
+const link = document.getElementById("link");
+es.onopen = () => { link.textContent = "connected"; link.className = ""; };
+es.onerror = () => { link.textContent = "the cab process is gone"; link.className = "quiet"; buzzer(false); };
+es.onmessage = (e) => render(JSON.parse(e.data));
+show();
+</script>
+</body>
+</html>
