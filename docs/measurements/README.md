@@ -93,3 +93,7 @@ The block above, run three times on a developer's desktop (2026-12-07, X11, a 60
 | 3 | 1150 | 9.31 / 16.78 / 17.06 ms | 59.8 | 0 | PASS |
 
 In run 1 the window stopped taking frames for 5.7 s, 7.2 s into the scenario. About 250 OC_CRANE_SENSORS frames were lost meanwhile (898 poses, not 1150): the socket's receive buffer overflowed, and the last frames it held were posed up to 5.6 s late. The window was touched during that run, which is the likely cause; it did not happen again in runs 2 and 3. This is why `measure_view.py` counts the gaps, and why a run on the board is kept whole, failures included.
+
+## The demo's cut 1 on the board
+
+The virtual cab ([v0.4](../cab.md)) operating open-crank's crane, with the Level 1 board as the controller, in free operation against MuJoCo's crane. The maintainer drove it into the limiter's cut. Measured on 2026-12-08: three of four runs passed 15 of 15 criteria; the fourth was invalid for a bus fault on the bench ([2026-12-08-demo-cut1-board/](2026-12-08-demo-cut1-board/)).
