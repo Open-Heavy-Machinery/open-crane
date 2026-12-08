@@ -5,7 +5,7 @@ No socket here: ohm_cab.py puts this on a SocketCAN bus and serves the page. Eve
 listens, as the puppet view's boundary requires (tests/test_ohm.py, check 5). This module builds the
 frames the cab sends and leaves the sending to ohm_cab.py.
 
-What it speaks is open-crank's documented bus, at v1.2.0 (docs/bus-interface.md). It adds no message of
+What it speaks is open-crank's documented bus, at v1.3.0 (docs/bus-interface.md). It adds no message of
 its own:
 - **Out, every 20 ms, from the cab's own source address:**
   - OC_CRANE_LEVERS (PGN 0xFF50): hoist, luff, telescope, slew, 0.01 %/bit, offset -320 %;

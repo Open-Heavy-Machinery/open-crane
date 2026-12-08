@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 #
-# The virtual cab live on a virtual CAN bus, against open-crank v1.2.0 (ROADMAP v0.4 criteria 1 to 4).
+# The virtual cab live on a virtual CAN bus, against open-crank v1.3.0 (ROADMAP v0.4 criteria 1 to 4).
 #
 #   unshare -rn tests/cab_vcan_check.sh <open-crank build dir> [python] [machine...]
 #
 # Run it inside a network namespace of its own (unshare -rn: no root needed once the vcan module is
 # loaded), where it brings up the loopback (the page) and creates vcan0. The build must be open-crank
-# v1.2.0 with open-crank-accept and open-crank-mc; its source tree is the build's parent. python defaults
+# v1.3.0 with open-crank-accept and open-crank-mc; its source tree is the build's parent. python defaults
 # to $PY, then python3. machine: crane (the default), crane_mj (with this repository's ohm_cosim.py as the
 # peer, which needs MuJoCo: the python from tools/install.sh), or both.
 #

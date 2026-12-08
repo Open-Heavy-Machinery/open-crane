@@ -155,10 +155,10 @@ jobs:
           if-no-files-found: ignore
 
   cab:
-    # The virtual cab live on a virtual CAN bus against open-crank v1.2.0's free operation
+    # The virtual cab live on a virtual CAN bus against open-crank v1.3.0's free operation
     # (tests/cab_vcan_check.sh): ROADMAP v0.4 criteria 1 to 4, the page in headless Chrome, and the
     # crane driven from the cab, kinematic and in MuJoCo with this repository's peer.
-    name: the cab on vcan against open-crank v1.2.0
+    name: the cab on vcan against open-crank v1.3.0
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -167,7 +167,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Open-Heavy-Machinery/open-crank
-          ref: v1.2.0
+          ref: v1.3.0
           path: open-crank
           submodules: true
 
@@ -176,7 +176,7 @@ jobs:
           PY=$(tools/install.sh)
           echo "PY=$PY" >> "$GITHUB_ENV"
 
-      - name: open-crank v1.2.0, built
+      - name: open-crank v1.3.0, built
         working-directory: open-crank
         run: |
           external/open-tick/tools/profile/install.sh

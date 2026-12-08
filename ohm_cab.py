@@ -15,7 +15,7 @@ this process stops, it sends nothing, and the controller counts levers older tha
   ohm_cab.py vcan0                       the cab at 0x31, the page at http://127.0.0.1:8765/
   ohm_cab.py can0 --address 0x32 --port 8800 --open
 
-With open-crank v1.2.0's free operation (docs/cab.md):
+With open-crank v1.3.0's free operation (docs/cab.md):
   open-crank-accept vcan0 scenarios/crane_mj/free_operation.csv --machine crane_mj --peer "..." --cab 0x31
 """
 import argparse

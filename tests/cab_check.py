@@ -340,8 +340,9 @@ def drive(iface, port, out):
           f"the cut at {stop['values']['utilisation_pct']} % (boom {stop['values']['luff_deg']:.2f} deg), the buzzer on"
           if stop else "no cut within 60 s")
     # Held into the cut for 2 s: at every event in the limiter's stop, the luff spool is 0 and the buzzer on.
-    # With MuJoCo's dynamics the stop can release and come back while the lever is held: counted, not failed
-    # (docs/cab.md, "What the cab showed").
+    # From open-crank v1.3.0 the cut is held until the lever returns to neutral (SR-43): the luff spool stays
+    # at 0 at every event, in the stop or not. Before it, with MuJoCo's dynamics, the stop released and the
+    # spool opened again while the lever was held (docs/cab.md, "What the cab showed").
     with page.lock:
         i0 = len(page.events)
     time.sleep(2.0)
@@ -351,15 +352,17 @@ def drive(iface, port, out):
     check(stops and all(ev["values"]["spools_pct"][1] == 0.0 and ev["buzzer"] for ev in stops),
           f"luffing down held at -100 % for 2 s: in each of {len(stops)} of {len(held)} events in the stop, "
           f"the luff spool at 0 and the buzzer on")
+    check(all(ev["values"]["spools_pct"][1] == 0.0 for ev in held),
+          f"luffing down held: the luff spool at 0 in all {len(held)} events, the cut held (SR-43)")
     states = [ev["values"]["lmb"] for ev in held]
     flips = sum(1 for a, b in zip(states, states[1:]) if a != b)
     opened = max([0.0] + [-(ev["values"]["spools_pct"][1] or 0.0) for ev in held])
     peak = max((ev["values"]["utilisation_pct"] or 0.0 for ev in held), default=0.0)
     print(f"  note the limiter's state changed {flips} times while the lever was held; the luff spool opened "
-          f"down to {opened:.2f} % between the stops; the utilisation peaked at {peak:.1f} %", flush=True)
+          f"down to {opened:.2f} %; the utilisation peaked at {peak:.1f} %", flush=True)
     page.levers = [0.0, 30.0, 0.0, 0.0]
     s = page.wait(lambda s: (s["values"]["spools_pct"][1] or 0) > 0.05, 2.0)
-    check(s is not None, "luffing up, which lowers the moment, is still allowed"
+    check(s is not None, "luffing up, which lowers the moment, is still allowed, and releases the held cut"
           + (f" (spool {s['values']['spools_pct'][1]:+.2f} %)" if s else ""))
     time.sleep(2.0)
     page.levers = [0.0] * 4

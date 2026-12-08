@@ -74,17 +74,17 @@ lamps, and the load moment limiter's bar with its warning, its cut and a
 buzzer. It is served on this machine only, with Python's standard library.
 
 What you need:
-- open-crank `v1.2.0`, checked out next to this repository (`../open-crank`);
+- open-crank `v1.3.0`, checked out next to this repository (`../open-crank`);
 - a virtual CAN bus;
 - four terminals.
 
 Start each terminal in this repository's folder.
 
-**1. Once: build open-crank `v1.2.0` and this repository's Python.**
+**1. Once: build open-crank `v1.3.0` and this repository's Python.**
 
 ```bash
 git clone https://github.com/Open-Heavy-Machinery/open-crank ../open-crank   # if it is not there yet
-git -C ../open-crank checkout v1.2.0
+git -C ../open-crank checkout v1.3.0
 git -C ../open-crank submodule update --init --recursive
 (cd ../open-crank && external/open-tick/tools/profile/install.sh)
 cmake -S ../open-crank -B ../open-crank/build -DCMAKE_BUILD_TYPE=Release
