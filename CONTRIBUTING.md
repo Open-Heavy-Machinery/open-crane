@@ -52,7 +52,7 @@ Each comes from a real failure.
 
 ## Pull requests
 
-- **Repository files:** the maintainer's own files (`drive_crane.py`, `crane_core.py`, `gen_crane.py`, `crane.xml`, `README.md`, `.gitignore`) change only when the pull request says exactly what changes and why, and the maintainer agrees.
+- **Repository files:** the maintainer's own files (`drive_crane.py`, `crane_core.py`, `gen_crane.py`, `crane.xml`, `README.md`, `docs/model.md`, `.gitignore`) change only when the pull request says exactly what changes and why, and the maintainer agrees.
 - **Description:** what changed and why, the checks above with their results (or which you could not run, and why), and what is left out on purpose. Write it in English.
 - **Commits:** in English, in the repository's style. If an AI agent helped, say so with an `Assisted by:` trailer naming it.
 - **Ready for review:** only once CI is green on the last commit.
