@@ -24,9 +24,14 @@ Run these before every pull request. CI runs the same on Ubuntu 22.04 (Python 3.
 | 6 | `"$PY" -E -s ohm_view.py --trace tests/data/movements_light.trace.csv.gz --selftest` | ~6 s | `selftest inputs ok: …` |
 | 7 | `unshare -rn tests/vcan_check.sh <open-crank v1.0.0 build> "$PY"` | ~85 s | `vcan check: ALL OK` |
 | 8 | `"$PY" -E -s tests/test_cosim.py` | ~12 s | `ALL OK`: the pins, `boom60`'s shape, the static load, the sway, `--state`, determinism and the real-time factor |
+| 9 | `"$PY" -E -s tests/test_cab.py` | <1 s | `ALL OK`: the virtual cab's frames, the quiet page, the instruments, stale, one page in control, controller lost, the boundary |
+| 10 | `"$PY" -E -s tests/test_held_cut.py` | <1 s | `ALL OK`: `tools/held_cut.py` on a reopened cut and a held one |
+| 11 | `unshare -rn tests/cab_vcan_check.sh <open-crank v1.3.0 build> "$PY" crane crane_mj` | ~100 s | `cab vcan check: ALL OK` |
+| 12 | `unshare -rn xvfb-run -a -s "-screen 0 1920x1080x24" tests/view_fps_check.sh "$PY"` | ~20 s | `view fps check: ALL OK` |
 
 - **5 and 6 open a window.** Without a display, prefix them with `xvfb-run -a -s "-screen 0 1920x1080x24"`.
 - **7 needs** the `vcan` kernel module loaded and open-crank `v1.0.0` built (`open-crank-run`, `open-crank-sil`, `open-crank-mc`). CI's `vcan` job builds it; to run it locally, see [docs/puppet-view.md](docs/puppet-view.md#tests). If you cannot run it, say so in the pull request.
+- **11 needs** the `vcan` module and open-crank `v1.3.0` built (`open-crank-accept`, `open-crank-mc`); Chrome or Chromium for the page's check, which is skipped without one. CI's `cab` job builds it; to run it locally, see [docs/cab.md](docs/cab.md#tests-and-measurements). **12 needs** the `vcan` module and Xvfb: it checks that the view prints its frame rate when stopped by Ctrl+C. If you cannot run them, say so in the pull request.
 - **Look at the result, not only the exit code.** Open the frame the self-test saved and check that the crane is drawn. If you changed the viewer, use it with the mouse and keyboard for a minute.
 
 ## Rules that keep it working
