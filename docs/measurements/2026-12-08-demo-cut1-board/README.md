@@ -2,7 +2,7 @@
 
 The virtual cab ([v0.4](../../cab.md)) operating open-crank's crane with the controller on its board. open-crank's Level 1 controller board (`oc-stm32g4-demo-crane`) ran on `can0`, against `open-crank-accept --machine crane_mj` in free operation (open-crank v1.2.0, `--cab 0x31`). MuJoCo's crane was the peer (`ohm_cosim.py`), `ohm_view.py --state` drew it, and `ohm_cab.py` was the cab, all on the same PC. The maintainer operated from the cab's page and took the crane into the load moment limiter's cut, while recording the screen and the board. The recordings are the maintainer's and are not here.
 
-This is the eight steps of [the README's "With open-crank: the virtual cab"](../../../README.md#with-open-crank-the-virtual-cab), with `can0` in place of `vcan0` and the board in place of `open-crank-mc`.
+This is the eight steps of ["With open-crank: the virtual cab"](../../with-open-crank.md#with-open-crank-the-virtual-cab) (in the README when this was recorded), with `can0` in place of `vcan0` and the board in place of `open-crank-mc`.
 
 **Result: three of the four runs passed every criterion.** run1, run3 and run4 passed 15 of 15, with no late step. run2 is invalid, for a reason on the bench, not in the software (see below).
 

@@ -12,7 +12,7 @@ PY=$(tools/install.sh)
 # replay a trace at 1x (Space pauses)
 "$PY" ohm_view.py --trace tests/data/movements_light.trace.csv.gz
 
-# live, from open-crank's SIL on a virtual bus (open-crank's README, "Running on a virtual CAN bus")
+# live, from open-crank's SIL on a virtual bus (open-crank's "Running on a virtual CAN bus")
 "$PY" ohm_view.py --can vcan0 --reeving 1
 
 # headless, for tests and logs: one row per pose

@@ -8,7 +8,7 @@ A person operates [open-crank](https://github.com/Open-Heavy-Machinery/open-cran
 
 It needs open-crank [`v1.3.0`](https://github.com/Open-Heavy-Machinery/open-crank/releases/tag/v1.3.0), or `v1.2.0` without the held cut (below); its tests need `v1.3.0`. Its free operation (`--cab`) leaves the levers to another node and grades the run on what holds whatever the operator does ([acceptance.md](https://github.com/Open-Heavy-Machinery/open-crank/blob/v1.3.0/docs/acceptance.md#free-operation-v12)).
 
-**To run it,** follow the steps in the [README](../README.md#with-open-crank-the-virtual-cab):
+**To run it,** follow the steps in [with-open-crank.md](with-open-crank.md#with-open-crank-the-virtual-cab):
 1. build open-crank `v1.3.0` next to this repository;
 2. create `vcan0`;
 3. start the reference controller;
