@@ -18,7 +18,7 @@ It needs open-crank [`v1.3.0`](https://github.com/Open-Heavy-Machinery/open-cran
 7. operate;
 8. stop with Ctrl+C on the run, which prints and writes its verdicts.
 
-The engine starts from the scenario. `--machine crane` runs the same scenario on open-crank's kinematic crane, with no peer. On a real bus, use `can0` instead of `vcan0`, with the controller on its board instead of `open-crank-mc`.
+The engine starts from the scenario. `--machine crane` runs the same scenario on open-crank's kinematic crane, with no peer. On a real bus, use `can0` instead of `vcan0`, with the controller on its board instead of `open-crank-mc`: see [On the board](#on-the-board).
 
 `ohm_cab.py`'s options:
 
@@ -26,7 +26,7 @@ The engine starts from the scenario. `--machine crane` runs the same scenario on
 |---|---|
 | `--address 0x31` | The cab's source address. Give the same to open-crank's `--cab`. |
 | `--port 8765` | The page's port on 127.0.0.1. `0` takes any free port. |
-| `--open` | Opens the page in your browser. |
+| `--open` | Opens the page in your browser. Leave it out when a page is already open: see [One page has the controls](#one-page-has-the-controls). |
 | `--duration S` | Stops after S seconds. |
 | `--log FILE` | Writes every frame the cab sends (`t_s,id,data`). |
 
@@ -55,6 +55,13 @@ Every 20 ms, as the bench sends them:
 
 **A quiet page.** The page posts its controls every 50 ms, and each post is its heartbeat. If nothing has come for 150 ms, the cab sends neutral levers and releases the fault reset. With one 20 ms period, they reach the bus within 200 ms; the tests measured 150 to 169 ms. This happens when the page is closed, when its tab is hidden (browsers slow a hidden tab's timers to once a second), or when it freezes. The hand throttle keeps its setting. If `ohm_cab.py` itself stops, nothing is sent, and the controller counts levers older than 200 ms as 0 (SR-42).
 
+**The bus goes down.** When the interface goes down or away (`ip link set can0 down`, a CANable unplugged, `vcan0` deleted), the socket reports it (`ENETDOWN`, `ENODEV`). The cab then:
+- closes its socket and sends nothing;
+- shows **bus down** on the page;
+- tries to reopen the socket every 200 ms, and starts sending again when the interface is up.
+
+Each fall and each reopening is logged with its time, and the summary at the end counts them (`vcan0 down 2 times, reopened 2 times`). Before this, the cab's receive thread died on the first error, and the process went on serving a page that showed nothing wrong (F-150 in [the demo's run2](measurements/2026-12-08-demo-cut1-board/README.md)). While the interface is down, no frame reaches the controller, so it counts the levers as 0 after 200 ms (SR-42).
+
 ## The page
 
 ### The controls
@@ -73,6 +80,17 @@ How the controls behave:
 - **The fault reset** is pressed while its button or `R` is held.
 - **When the page loses focus,** every held key is released.
 
+### One page has the controls
+
+Each page names itself with a random id in every post. The first page heard has the controls. Any other page opened on the same cab is **read-only**:
+- its controls are refused (HTTP 409);
+- it shows a banner, and its sliders, buttons and keys do nothing;
+- it still shows every instrument.
+
+**Take control** on a read-only page gives it the controls. It starts from neutral levers, with the cab's hand throttle kept, and the other page becomes read-only. The controls also pass without asking when the page that has them has been silent for 2 s: a closed tab, or a hidden one whose timers the browser has slowed further. A hidden tab that still posts once a second keeps them.
+
+Before this, every page's controls were taken, and the last post won. In the demo on open-crank v1.3.0, an old tab left open by `--open` posted neutral levers every 50 ms. Its neutral levers released the held cut (SR-43) and reopened it five times in run3 ([the demo on v1.3.0](measurements/2026-12-08-demo-v130-board/README.md), F-156). Each handover is now logged (`the controls to page 3f2a9c1e (taken)`), and the summary counts the handovers and the refused posts.
+
 ### The instruments
 
 Every instrument is read from the bus:
@@ -87,6 +105,8 @@ Every instrument is read from the bus:
 | The limiter's bar, pre-warning and overload lamps | OC_CRANE_VALVES, the controller: utilisation and state | 0.5 % | 100 ms |
 | Boom angle, boom length, slew, rope out | OC_CRANE_SENSORS, the bench | 0.025°, 0.02 m, 0.01°, 0.1 m | 100 ms |
 | Load, radius | Computed from OC_CRANE_SENSORS | see below | 100 ms |
+
+**Controller lost.** Any frame from the controller's address (`0x27`) counts as hearing it. After 300 ms without one, the page shows **controller lost**, or **controller not heard** before its first frame. The limiter's bar, its two lamps and the controller's fault lamp turn grey, since only the controller can tell them. OC_CRANE_VALVES comes every 10 ms, so 300 ms is 30 missed frames. Before this, the page kept the controller's last lamps for up to 3 s when its CAN cable was pulled out (F-157). The controller cannot report a fault on a bus it is not on, so the cab says so itself.
 
 How the instruments are drawn:
 - **Each message's age** is listed on the page. A stale value is dimmed and marked.
@@ -132,12 +152,25 @@ The two manuals agree on the master switches. The GRT655's two controllers are l
   - **open-crank v1.3.0 holds the cut** until the lever returns to neutral (SR-43, [open-crank #101](https://github.com/Open-Heavy-Machinery/open-crank/pull/101)). The limiter's state on the page still follows the utilisation, as sent: it can leave the stop while the lever is held. The luff spool stays at 0, and `tests/cab_check.py` now checks it. On the board, with a person at the cab, the cut spool reopened 15 and 10 times in two runs on v1.2.0 and never on v1.3.0 ([the demo](measurements/2026-12-08-demo-cut1-board/README.md), [the held cut](measurements/2026-12-08-lmb-hold-board/README.md)). Recorded again on v1.3.0, it never reopened with one page of the cab. With two pages open, the other page's neutral levers released the hold, as specified ([the demo on v1.3.0](measurements/2026-12-08-demo-v130-board/README.md)).
 - **At start-up,** before the first OC_CRANE_SENSORS, the controller sends its limiter's stop with no utilisation: no sensors, so the limiter stops. The page then shows the overload lamp and sounds the buzzer for the fraction of a second it lasts. That is the controller's state, shown as sent.
 
+## On the board
+
+With open-crank's controller on the Level 1 board (a NUCLEO-G431KB on `can0`) in place of `open-crank-mc`. These steps come from the demo's recordings ([cut 1](measurements/2026-12-08-demo-cut1-board/README.md), [on v1.3.0](measurements/2026-12-08-demo-v130-board/README.md)). `<L1>` and `<L2>` are the boards' ST-LINK serials, from `/dev/serial/by-id/`.
+
+1. **Flash the controller**, once, in open-crank `v1.3.0`'s directory: `tools/board/flash.sh demo-crane --serial <L1>`.
+2. **Halt the Level 2 board** if it is on the bus, and again after every reconnection: `openocd -f interface/stlink.cfg -c "hla_serial <L2>" -f target/stm32g4x.cfg -c "init; reset halt; shutdown"`. Replugged, it boots its ECU firmware and sends EEC1 at `0x00` next to the bench's engine A. In one run that kept the controller out of RUN, and the host stopped receiving on `can0` ([run2](measurements/2026-12-08-demo-cut1-board/README.md), F-149). The demo does not need it on the bus.
+3. **Reset the Level 1 board before every run:** `tools/board/reset.sh --serial <L1>` in open-crank's directory. A controller that lost its engine and its cab when the last run stopped is latched in FAULT (SR-7), and the next run starts with its red lamp on (F-158).
+4. **Check who talks** before the run (step 6 of the [steps above](#the-virtual-cab-v04)): `timeout 3 candump -L can0`. Only `0x27` should talk, and its DM1 (`18FECA27`) should start with byte `00`, no red lamp. A frame from `0x00` means the Level 2 board is running: go back to step 2.
+5. **Start the cab without `--open`,** and keep one page: `"$PY" ohm_cab.py can0`, then open `http://127.0.0.1:8765/` once. A page left over from an earlier run is read-only now, but close it anyway.
+6. **The 3D view's window** (`ohm_view.py --state udp`) may open behind the others: the window manager places it, and the view does not raise itself (F-148). Look for it before the run starts, and do not touch it during the run. Handling the window can stall its loop.
+7. **If the page shows "bus down"** (`can0` gone, the CANable unplugged), the cab reopens its socket by itself when `can0` is back. If the host stops receiving while the board's error counters stay at 0, restart `slcand` (F-149).
+
 ## Tests and measurements
 
 | Test | What it checks |
 |---|---|
 | `tests/test_cab.py` (CI, no bus) | The frames' layout. The addresses refused. The period. The quiet page's logic. Every instrument from hand-made frames, DM1 as a BAM included, and from open-crank's own frames (`tests/data`, within half a resolution and the trace's rounding). The load at the free scenario's start (20 t at 30 m and 60°: 19.999 t). The stale thresholds. The page's controls and that it loads nothing from outside. The boundary. |
-| `tests/cab_vcan_check.sh` (CI job `cab`, in `unshare -rn`, against open-crank `v1.3.0`) | **Criterion 3:** 40 random values per message sent on vcan and read back from the page's event stream, each within its resolution, then each message stale after its own threshold. **Criterion 2:** ten times, neutral levers on the bus 150 to 169 ms after the page's last control. **The page in headless Chrome** (`tests/cab_browser_check.py`, through the DevTools protocol): a slider, all eight keys, the reset, the throttle, the page closed. **Criteria 1 and 4, per machine:** the reference controller, `open-crank-accept --cab 0x31` and the cab, driven through the page's own interface. Each lever's spool moves within 40 ms of the cab's first frame carrying it: 9.0 to 9.3 ms on `crane`, 1.6 to 1.7 ms on `crane_mj`. The first luff step is +0.50 %. Then the overload run: luffing down held for 2 s, the luff spool at 0 at every event (SR-43), then luffing up allowed. The run must pass all 15 criteria. |
+| `tests/test_cab.py`, checks 11 and 12 | One page has the controls: a second page's posts refused and its neutral levers never taken, Take control, the release after 2 s of silence, the handovers counted. The controller lost after 300 ms, from any of its frames and from no other source's. |
+| `tests/cab_vcan_check.sh` (CI job `cab`, in `unshare -rn`, against open-crank `v1.3.0`) | **Criterion 3:** 40 random values per message sent on vcan and read back from the page's event stream, each within its resolution, then each message stale after its own threshold. **Criterion 2:** ten times, neutral levers on the bus 150 to 169 ms after the page's last control. **The page in headless Chrome** (`tests/cab_browser_check.py`, through the DevTools protocol): a slider, all eight keys, the reset, the throttle, "controller not heard" with the bar grey, another page taking the controls (this page read-only, its keys ignored) and Take control, the page closed. **Pages** (`cab_check.py pages`): page A holds the luff lever while page B posts neutral levers for 2 s; all 40 of B's posts are refused, and the bus carries A's lever in every frame. Then B takes the controls, and a third page claims them after 2 s of silence. The controller's frames stop, and "controller lost" shows 305 to 309 ms later. **The bus** (`cab_check.py bus`): `vcan0` deleted and created again, then set down and up, in the middle of a run. The page shows the bus down 17 to 47 ms later; the cab's levers are back on the bus 206 to 215 ms after the interface. The cab's summary counts two falls and two reopenings. **Criteria 1 and 4, per machine:** the reference controller, `open-crank-accept --cab 0x31` and the cab, driven through the page's own interface. Each lever's spool moves within 40 ms of the cab's first frame carrying it: 9.0 to 9.3 ms on `crane`, 1.6 to 1.7 ms on `crane_mj`. The first luff step is +0.50 %. Then the overload run: luffing down held for 2 s, the luff spool at 0 at every event (SR-43), then luffing up allowed. The run must pass all 15 criteria. |
 
 Run them locally with open-crank `v1.3.0` built:
 
@@ -148,7 +181,8 @@ unshare -rn tests/cab_vcan_check.sh <open-crank>/build "$PY" crane crane_mj
 
 ## Limits
 
-- **The page is for one person.** Two pages open on one cab both post, and the last post wins.
+- **One page has the controls.** It is not a login: any page on this machine can take them with Take control, by design, so that a person can always get the cab back.
+- **The bus check is the socket's.** The cab sees an interface go down or away, not a bus that is up but silent. A silent controller shows as "controller lost". A broken adapter that still reports itself up shows as every message going stale.
 - **The page is served on 127.0.0.1 only.** It refuses a request whose `Host` is not this machine, and it takes controls as JSON only, so another site cannot drive the cab through your browser. Nothing else is authenticated: anyone with a shell on this machine can post controls.
 - **The cab trusts the bus.** It shows what arrives at the addresses it expects, as a real cab does.
 - **No key and no engine start** from the cab: the scenario starts the engine. A key waits for a message of its own in open-crank.

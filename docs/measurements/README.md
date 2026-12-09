@@ -105,3 +105,8 @@ open-crank v1.3.0 holds the limiter's cut until the lever returns to neutral (SR
 ## The demo again, with open-crank v1.3.0
 
 The demo of cut 1 recorded again, with the limiter's cut held (SR-43) and the LEDs on the Level 1 board. Measured on 2026-12-08: four runs; with a single cab page, no held cut reopened. run4 passed 15 of 15 with no late step. run1, the recorded run, passed 15 of 15 but had one late step. run2 pulled the board's CAN cable out on purpose, and run3 had two cab pages open, whose neutral levers released the hold as specified ([2026-12-08-demo-v130-board/](2026-12-08-demo-v130-board/)).
+
+## Tools for a run's candump
+
+- **`tools/held_cut.py`**: the limiter's held cut, from a `candump -L` log (plain or `.xz`). For hoist up, luff down and telescope out, it counts the episodes, from the limiter's stop with the lever pushed the way it cuts until the lever leaves that way. Within them, it measures the time out of the stop, the reopenings of the cut spool and the widest it opened. With open-crank v1.3.0 a held lever never reopens its cut (SR-43). Run it as `python3 -I tools/held_cut.py <run>/candump.log.xz...`; `--cab` gives another cab address. It was written for [2026-12-08-lmb-hold-board/](2026-12-08-lmb-hold-board/), whose copy stays there as evidence. `tests/test_held_cut.py` checks that both give the same lines, on a short candump with one reopened cut and one held cut (`tests/data/held_cut.candump.log.xz`).
+- **`docs/measurements/2026-12-08-demo-v130-board/led_transitions.py`**: each change of the Level 1 board's LEDs, from a candump, to map them onto a video.

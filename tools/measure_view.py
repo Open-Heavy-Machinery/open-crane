@@ -11,12 +11,13 @@ kernel's receive time of the frame or datagram (t_src, SO_TIMESTAMP) and the
 wall time the model was posed (t_posed). A --state log has no clipped
 columns: its model is posed as it is. <view.log> is the view's
 standard output, whose last line `ohm_view: ...; fps N` the window prints when
---duration ends.
+it ends: at --duration, or stopped by Ctrl+C or SIGTERM in a free run
+(`ohm_view: stopped by SIGINT; ...; fps N`).
 
 It prints, and with --out writes:
   - the lag from a frame's kernel timestamp to its pose: p50, p99, max, n
     (criterion: p99 below 50 ms);
-  - the window's frames per second over --duration (criterion: 30 or more);
+  - the window's frames per second over the run (criterion: 30 or more);
   - the poses that were clipped (--can only), and the gaps between poses above 100 ms
     (the view would have shown STALE);
   - PASS or FAIL for each threshold.
@@ -59,14 +60,15 @@ def read_fps(path):
             if m:
                 fps = float(m.group(1))
     if fps is None:
-        bad(f"{path}: no 'fps' line; was the view run with a window and --duration?")
+        bad(f"{path}: no 'fps' line; was the view run with a window, and ended by --duration, Esc, "
+            "Ctrl+C or SIGTERM (an older ohm_view.py printed it at --duration only)?")
     return fps
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="ROADMAP v0.1 criterion 5 from a live run's files")
     ap.add_argument("poses", help="ohm_view.py --log CSV")
-    ap.add_argument("view_log", help="ohm_view.py's standard output (window, --duration)")
+    ap.add_argument("view_log", help="ohm_view.py's standard output (a window, ended by --duration or Ctrl+C)")
     ap.add_argument("--out", help="also write the summary to this file")
     args = ap.parse_args(argv)
 

@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """The cab's page in a real browser, headless; run by tests/cab_vcan_check.sh with ohm_cab.py running.
 
-  cab_browser_check.py <port> [<screenshot.png>]
+  cab_browser_check.py <port> [<screenshot.png>]   (and <screenshot>.readonly.png, the read-only page)
 
 It opens the page in headless Chrome (or Chromium) and drives it through the DevTools protocol: a slider
 moved as a person would (its value set and its input event fired), the keys of both master switches held
-and released, the fault reset key, the hand throttle, then the page closed. What the cab sends is read
+and released, the fault reset key, the hand throttle; another page taking the controls (this one read-only,
+its keys ignored) and "Take control" taking them back (F-156); "controller not heard" with no controller on
+the bus (F-157); then the page closed. What the cab sends is read
 from its own event stream ("sending"), which is what goes on the bus each 20 ms (tests/cab_check.py
 checks the bus itself). Standard library only: the DevTools socket is a minimal WebSocket client.
 
@@ -23,6 +25,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 
 FAILS = []
@@ -192,6 +195,44 @@ def main():
         dt.eval("document.getElementById('thr-off').click()")
         s, _ = sending()
         check(s["throttle_rpm"] is None, "the hand throttle off")
+
+        # Another page takes the controls: this one turns read-only, and its keys move nothing.
+        check(dt.eval("document.getElementById('b-ctrl').classList.contains('on') && "
+                      "document.getElementById('b-ctrl').textContent") == "controller not heard",
+              "no controller on the bus: the page says 'controller not heard'")
+        check(dt.eval("getComputedStyle(document.getElementById('bar')).filter") == "grayscale(1)",
+              "the limiter's bar greyed out")
+        body = json.dumps({"page": "other-page", "take": True, "levers": [0, 0, 0, 0]}).encode()
+        req = urllib.request.Request(base + "/control", body, {"Content-Type": "application/json"})
+        check(urllib.request.urlopen(req).status == 204, "another page takes the controls")
+        for _ in range(20):
+            if dt.eval("document.body.classList.contains('readonly')"):
+                break
+            time.sleep(0.05)
+        check(dt.eval("document.body.classList.contains('readonly') && document.getElementById('luff').disabled"),
+              "this page is read-only: its banner shown, its sliders disabled")
+        dt.key("keyDown", "ArrowLeft", "ArrowLeft", 37)
+        s, _ = sending(0.4)
+        dt.key("keyUp", "ArrowLeft", "ArrowLeft", 37)
+        check(s["levers"] == [0, 0, 0, 0] and dt.eval("lever.luff") == 0,
+              f"a key held on the read-only page moves nothing ({s['levers']})")
+        if len(sys.argv) == 3:
+            shot = dt.call("Page.captureScreenshot", format="png")
+            with open(sys.argv[2][:-4] + ".readonly.png", "wb") as f:
+                f.write(base64.b64decode(shot["data"]))
+        dt.eval("document.getElementById('take').click()")
+        for _ in range(20):
+            if not dt.eval("document.body.classList.contains('readonly')"):
+                break
+            time.sleep(0.05)
+        check(not dt.eval("document.body.classList.contains('readonly')"), "'Take control': the page has the controls again")
+        req = urllib.request.Request(base + "/control", json.dumps({"page": "other-page", "levers": [0, 0, 0, 0]}).encode(),
+                                     {"Content-Type": "application/json"})
+        try:
+            code = urllib.request.urlopen(req).status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        check(code == 409, f"and the other page is read-only ({code})")
 
         dt.eval("(() => { const e = document.getElementById('hoist'); e.value = -40; "
                 "e.dispatchEvent(new Event('input')); })()")

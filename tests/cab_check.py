@@ -8,6 +8,14 @@
                                             own threshold
   cab_check.py quiet <iface> <port>         criterion 2: the page's controls stop; the cab's first frame
                                             with neutral levers is on the bus within 200 ms, ten times
+  cab_check.py pages <iface> <port>        F-156 and F-157: page A holds a lever while page B posts neutral
+                                            levers every 50 ms; B is refused and the bus carries A's lever
+                                            only; B takes the controls, A becomes read-only; after 2 s of
+                                            silence a third page claims them. Then frames from the
+                                            controller's address stop: "controller lost" within 400 ms
+  cab_check.py bus <iface> <port>          F-150: vcan0 deleted and created again, then set down and up, in
+                                            the middle of a run: the page shows the bus down, the cab
+                                            reopens its socket, and its frames are on the bus again
   cab_check.py drive <iface> <port> <dir>   criteria 1 and 4, with open-crank's controller and
                                             open-crank-accept --cab running: each slider moves its spool in
                                             OC_CRANE_VALVES within 40 ms of the cab's first frame carrying
@@ -24,9 +32,11 @@ import os
 import random
 import socket
 import struct
+import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -258,6 +268,132 @@ def quiet(iface, port):
     check(worst <= 0.200, f"worst of ten: {worst * 1000:.1f} ms (within 200 ms)")
 
 
+# pages ---------------------------------------------------------------------------------------------------
+
+def post_as(port, page, levers, take=False):
+    """One POST /control from a page with an id; the HTTP status (204 controls taken, 409 read-only)."""
+    body = {"page": page, "take": take, "levers": levers, "throttle_rpm": None, "reset": False}
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/control", json.dumps(body).encode(),
+                                 {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+
+
+def pages(iface, port):
+    print("pages (F-156): one page has the controls, another is read-only")
+    page = Page(port)
+    addr = page.snap["address"]
+    levers_id = cab.levers_frame(addr, [0] * 4)[0]
+    mon = Monitor(iface)
+    held, still = [0.0, -60.0, 0.0, 0.0], [0.0] * 4
+    a = []
+    for _ in range(10):
+        a.append(post_as(port, "page-A", held))
+        time.sleep(0.05)
+    check(all(c == 204 for c in a), f"page A, first: its controls taken ({set(a)})")
+    t0 = time.time()
+    b = []
+    for _ in range(40):           # 2 s: A goes on holding its lever, B posts neutral levers as F-156's old tab did
+        a.append(post_as(port, "page-A", held))
+        b.append(post_as(port, "page-B", still))
+        time.sleep(0.05)
+    t1 = time.time()
+    check(all(c == 409 for c in b), f"page B refused all {len(b)} times (409)")
+    sent = [cab.decode_levers(d) for t, cid, d in list(mon.frames) if cid == levers_id and t0 + 0.05 <= t <= t1]
+    check(sent and all(lv == tuple(held) for lv in sent),
+          f"the bus carried A's lever in all {len(sent)} of the cab's frames over those 2 s, never B's neutral")
+    check(post_as(port, "page-B", still, take=True) == 204, "page B takes the controls")
+    t2 = time.time()
+    check(post_as(port, "page-A", held) == 409, "page A is read-only now")
+    for _ in range(10):
+        post_as(port, "page-B", still)
+        time.sleep(0.05)
+    sent = [cab.decode_levers(d) for t, cid, d in list(mon.frames) if cid == levers_id and t >= t2 + 0.05]
+    check(sent and all(lv == tuple(still) for lv in sent), f"the bus carries B's neutral levers ({len(sent)} frames)")
+    time.sleep(cab.RELEASE_S + 0.2)
+    check(post_as(port, "page-C", still) == 204, f"B silent for {cab.RELEASE_S + 0.2:.1f} s: page C claims the controls")
+    s = page.wait(lambda s: s["control"]["handovers"] == 3, 1.0)
+    check(s is not None and s["control"]["refused"] >= 41,
+          f"the page's stream counts 3 handovers and {s and s['control']['refused']} refusals")
+    mon.stop.set()
+
+    print("a silent controller (F-157): its frames stop; the page says so within 400 ms")
+    tx = can_socket(iface)
+    valves = 0x0CFF5127
+    t_end = time.monotonic() + 0.5
+    while time.monotonic() < t_end:
+        send(tx, valves, bits({48: (8, 100), 56: (2, 0)}))
+        t_last = time.monotonic()
+        time.sleep(0.01)
+    check(not page.snap["controller"]["lost"], "while the controller's OC_CRANE_VALVES arrive: not lost")
+    s = page.wait(lambda s: s["controller"]["lost"], 1.0)
+    dt = time.monotonic() - t_last
+    check(s is not None and cab.CONTROLLER_LOST_S <= dt <= 0.400,
+          f"its frames stopped: 'controller lost' on the page {dt * 1000:.0f} ms later")
+
+
+# bus ------------------------------------------------------------------------------------------------------
+
+def ip(*args):
+    subprocess.run(["ip", "link", *args], check=True)
+
+
+def bus(iface, port):
+    print("bus (F-150): the interface goes away and comes back in the middle of a run")
+    page = Page(port)
+    addr = page.snap["address"]
+    levers_id = cab.levers_frame(addr, [0] * 4)[0]
+    page.levers = [25.0, 0.0, 0.0, 0.0]
+    page.posting.set()
+    ways = [("deleted and created again", [("del", iface)], [("add", "dev", iface, "type", "vcan"), ("set", "up", iface)]),
+            ("set down and up", [("set", "down", iface)], [("set", "up", iface)])]
+    for i, (how, down, up) in enumerate(ways, 1):
+        mon = can_socket(iface)
+        mon.settimeout(1.0)
+        got = None
+        try:
+            while got is None:
+                cid, dlc, data = FRAME.unpack(mon.recv(FRAME.size))
+                if cid & CAN_EFF_MASK == levers_id and cab.decode_levers(data)[0] == 25.0:
+                    got = True
+        except socket.timeout:
+            pass
+        mon.close()
+        check(got, f"{how}: before, the cab's levers on {iface}")
+        t_down = time.monotonic()
+        for a in down:
+            ip(*a)
+        s = page.wait(lambda s: not s["bus"]["up"] and s["bus"]["downs"] == i, 1.0)
+        check(s is not None, f"{how}: the page shows the bus down {(time.monotonic() - t_down) * 1000:.0f} ms later"
+              if s else f"{how}: the page never showed the bus down")
+        time.sleep(1.0)
+        t_up = time.monotonic()
+        for a in up:
+            ip(*a)
+        s = page.wait(lambda s: s["bus"]["up"] and s["bus"]["reopens"] == i, 2.0)
+        check(s is not None, f"{how}: the socket reopened, on the page {(time.monotonic() - t_up) * 1000:.0f} ms after "
+              f"the interface came back" if s else f"{how}: never reopened")
+        mon = can_socket(iface)
+        mon.settimeout(1.0)
+        t_frame = None
+        try:
+            while t_frame is None:
+                cid, dlc, data = FRAME.unpack(mon.recv(FRAME.size))
+                if cid & CAN_EFF_MASK == levers_id and cab.decode_levers(data)[0] == 25.0:
+                    t_frame = time.monotonic()
+        except socket.timeout:
+            pass
+        mon.close()
+        check(t_frame is not None, f"{how}: the cab's levers back on the bus, {(t_frame - t_up) * 1000:.0f} ms after "
+              f"the interface came back" if t_frame else f"{how}: no lever frame from the cab within 1 s")
+    page.posting.clear()
+    s = page.snap["bus"]
+    check(s["downs"] == 2 and s["reopens"] == 2, f"the stream counts {s['downs']} falls and {s['reopens']} reopenings")
+
+
 # drive ---------------------------------------------------------------------------------------------------
 
 class Monitor:
@@ -381,6 +517,10 @@ if __name__ == "__main__":
         instruments(sys.argv[2], int(sys.argv[3]))
     elif cmd == "quiet" and len(sys.argv) == 4:
         quiet(sys.argv[2], int(sys.argv[3]))
+    elif cmd == "pages" and len(sys.argv) == 4:
+        pages(sys.argv[2], int(sys.argv[3]))
+    elif cmd == "bus" and len(sys.argv) == 4:
+        bus(sys.argv[2], int(sys.argv[3]))
     elif cmd == "drive" and len(sys.argv) == 5:
         drive(sys.argv[2], int(sys.argv[3]), sys.argv[4])
     else:

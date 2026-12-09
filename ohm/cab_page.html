@@ -65,14 +65,28 @@
   .ages .stale { color:var(--amber); }
   .quiet { color:var(--amber); }
   footer { color:var(--dim); font-size:12px; padding:0 16px 16px; max-width:1280px; margin:0 auto; }
+  .badge { font:600 12px ui-monospace, monospace; padding:2px 8px; border-radius:4px; display:none; }
+  .badge.on { display:inline-block; }
+  #b-bus { background:var(--red); color:#fff; }
+  #b-ctrl { background:var(--amber); color:#000; }
+  #ro { display:none; max-width:1280px; margin:12px auto 0; padding:8px 16px; border:1px solid var(--amber);
+        border-radius:8px; color:var(--amber); align-items:center; gap:12px; }
+  body.readonly #ro { display:flex; }
+  body.readonly #ms1, body.readonly #ms2, body.readonly .btns { opacity:.45; }
+  /* The controller silent: what only it can tell goes grey (F-157). */
+  body.lost #bar, body.lost #l-warn, body.lost #l-stop, body.lost #l-cred { filter:grayscale(1); opacity:.4; }
 </style>
 </head>
 <body>
 <header>
   <h1>open-crane · virtual cab</h1>
   <span class="st">cab <b id="addr">–</b> · sending <b id="sending">–</b> · <span id="link">connecting…</span></span>
+  <span class="badge" id="b-bus">bus down</span>
+  <span class="badge" id="b-ctrl">controller lost</span>
   <button id="sound" title="Browsers start sound only after a click">Enable buzzer</button>
 </header>
+<div id="ro"><span>Read-only: another page has the controls of this cab.</span>
+  <button id="take" title="this page takes the controls; the other one becomes read-only">Take control</button></div>
 <main>
   <!-- Left armrest: master switch 2, slewing (X) and telescoping (Y), as open-crank's levers follow the
        LTM 1130-5.1's master switches and as the Grove GRT655's left controller (swing, telescope). -->
@@ -164,13 +178,17 @@
 </main>
 <footer>Every instrument comes from the CAN bus: what the cab sends is what the controller reads. The load and
 the radius are computed from the crane's sensors, as the controller's limiter does. Closing or hiding this page
-sends neutral levers within 200 ms. A held key ramps its lever to full in one second and returns it to 0 when
+sends neutral levers within 200 ms. One page has the controls; another page opened on the same cab is read-only until
+it takes them, or until the first has been silent for 2 s. A held key ramps its lever to full in one second and returns it to 0 when
 released.</footer>
 <script>
 "use strict";
 const AX = ["hoist", "luff", "tele", "slew"];
 const lever = { hoist: 0, luff: 0, tele: 0, slew: 0 };
 let throttle = null, reset = false;
+// This page's id: one page controls the cab, any other is read-only (ohm/cab.py, F-156).
+const PAGE = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+let readonly = false, take = false, owned = true;
 // Keys of the two master switches: [axis, sign]. Signs as open-crank's levers: + raises the hook, raises
 // the boom, extends the boom, slews anticlockwise seen from above (to the left).
 const KEYS = { KeyW: ["tele", 1], KeyS: ["tele", -1], KeyA: ["slew", 1], KeyD: ["slew", -1],
@@ -191,10 +209,18 @@ function show() {
 }
 for (const a of AX) {
   const el = document.getElementById(a);
-  el.addEventListener("input", () => { lever[a] = Number(el.value); show(); });
+  el.addEventListener("input", () => { if (readonly) return show(); lever[a] = Number(el.value); show(); });
   el.addEventListener("dblclick", () => { lever[a] = 0; show(); });
 }
 function neutral() { for (const a of AX) lever[a] = 0; show(); }
+function setReadonly(on) {
+  if (on === readonly) return;
+  readonly = on;
+  document.body.classList.toggle("readonly", on);
+  for (const el of document.querySelectorAll("#ms1 input, #ms2 input, .btns button")) el.disabled = on;
+  if (on) { held.clear(); press(false); neutral(); }
+}
+document.getElementById("take").onclick = () => { neutral(); take = true; post(); };
 const setThrottle = (v) => { throttle = v === null ? null : Math.min(2100, Math.max(750, v)); show(); };
 document.getElementById("thr-up").onclick = () => setThrottle(throttle === null ? 1000 : throttle + 50);
 document.getElementById("thr-down").onclick = () => setThrottle(throttle === null ? null : throttle - 50);
@@ -206,6 +232,7 @@ rb.addEventListener("pointerdown", () => press(true));
 for (const ev of ["pointerup", "pointerleave", "pointercancel"]) rb.addEventListener(ev, () => press(false));
 
 addEventListener("keydown", (e) => {
+  if (readonly) return;
   if (KEYS[e.code]) { held.add(e.code); e.preventDefault(); }
   else if (e.code === "Space") { neutral(); e.preventDefault(); }
   else if (e.code === "KeyR") press(true);
@@ -214,6 +241,7 @@ addEventListener("keydown", (e) => {
   else if (e.key === "0") setThrottle(null);
 });
 addEventListener("keyup", (e) => {
+  if (readonly) return;
   if (KEYS[e.code]) { held.delete(e.code); lever[KEYS[e.code][0]] = 0; show(); }   // a master switch springs back
   else if (e.code === "KeyR") press(false);
 });
@@ -230,11 +258,15 @@ function tick(now) {
 requestAnimationFrame(tick);
 
 // The controls, every 50 ms: they are the heartbeat too. A hidden tab's timers slow to once a second,
-// so the cab goes quiet and sends neutral levers, as it should.
-setInterval(() => {
+// so the cab goes quiet and sends neutral levers, as it should. A read-only page posts nothing, unless no
+// page has the controls (owned false): then it claims them, with neutral levers. 409: read-only.
+function post() {
   fetch("/control", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ levers: AX.map((a) => lever[a]), throttle_rpm: throttle, reset }) }).catch(() => {});
-}, 50);
+    body: JSON.stringify({ page: PAGE, take, levers: AX.map((a) => lever[a]), throttle_rpm: throttle, reset }) })
+    .then((r) => { if (r.status === 409) setReadonly(true); else if (r.ok) { setReadonly(false); take = false; } })
+    .catch(() => {});
+}
+setInterval(() => { if (!readonly || take || !owned) post(); }, 50);
 
 // The buzzer: WebAudio, after a click (browsers refuse sound before one).
 let audio = null, osc = null;
@@ -258,16 +290,26 @@ document.getElementById("arc-red").setAttribute("d",
   `M${(95 + 75 * Math.cos(a0)).toFixed(1)} ${(115 - 75 * Math.sin(a0)).toFixed(1)} A75 75 0 0 1 170 115`);
 
 function render(s) {
-  const v = s.values, st = s.stale;
+  const v = s.values, st = s.stale, bus = s.bus || { up: true };
+  owned = s.control.owned;
+  if (readonly) { throttle = s.sending.throttle_rpm; show(); }   // taking the controls keeps the cab's throttle
   document.getElementById("addr").textContent = "0x" + s.address.toString(16).padStart(2, "0");
-  document.getElementById("sending").textContent = s.quiet ? "neutral (page quiet)"
+  document.getElementById("sending").textContent = !bus.up ? "nothing (bus down)" : s.quiet ? "neutral (page quiet)"
     : s.sending.levers.map((x) => Math.round(x)).join(" / ") + " %";
+  const bb = document.getElementById("b-bus");
+  bb.classList.toggle("on", !bus.up);
+  bb.textContent = `bus down (${bus.iface}; down ${bus.downs}, reopened ${bus.reopens})`;
+  const lost = s.controller.lost;
+  document.body.classList.toggle("lost", lost);
+  const bc = document.getElementById("b-ctrl");
+  bc.classList.toggle("on", lost);
+  bc.textContent = s.controller.age_s === null ? "controller not heard" : "controller lost";
   // The limiter: its utilisation and its state, as the controller sends them.
   const u = st.valves ? null : v.utilisation_pct;
   const fill = document.getElementById("fill");
   fill.style.width = (u === null || u === undefined ? 0 : Math.min(u, 125) / 125 * 100) + "%";
   fill.style.background = v.lmb === "stop" ? "var(--red)" : v.lmb === "warning" ? "var(--amber)" : "var(--green)";
-  document.getElementById("pct").textContent = (u === null || u === undefined) ? (st.valves ? "stale" : "n/a") : u.toFixed(1) + " %";
+  document.getElementById("pct").textContent = lost ? "lost" : (u === null || u === undefined) ? (st.valves ? "stale" : "n/a") : u.toFixed(1) + " %";
   document.getElementById("l-warn").classList.toggle("on", !st.valves && v.lmb === "warning");
   document.getElementById("l-stop").classList.toggle("on", !st.valves && v.lmb === "stop");
   for (const c of document.querySelectorAll(".cell[data-k]")) {

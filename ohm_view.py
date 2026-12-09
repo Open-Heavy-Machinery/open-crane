@@ -15,11 +15,15 @@ way it only listens: it sends nothing and runs no physics.
   ohm_view.py --state udp                      live, the peer's state on localhost (udp:PORT for another port)
   ohm_view.py --state run.ohms --headless --log poses.csv   replay ohm_cosim.py --record's file
 
+The window prints its summary, frames per second included, when it ends: at --duration, Esc, closed,
+or stopped by Ctrl+C or SIGTERM (a free run), for tools/measure_view.py.
+
 Window keys: Space play/pause (trace), Tab HUD on/off, Esc quit. Mouse: left
 drag orbits, right drag pans, wheel zooms. --selftest drives each of them once.
 """
 import argparse
 import os
+import signal
 import sys
 import time
 
@@ -165,10 +169,14 @@ def window(args, session):
 
     if args.selftest and args.duration is None:
         args.duration = 5.0
+    # Ctrl+C or SIGTERM ends the loop as --duration does, so a free run prints its fps too (F-151).
+    stop = []
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda signum, _f: stop.append(signal.Signals(signum).name))
     drawn, t0 = 0, time.time()
     live = args.can is not None or (args.state is not None and getattr(session.source, "live", False))
     rect = None
-    while not glfw.window_should_close(win):
+    while not glfw.window_should_close(win) and not stop:
         if args.duration is not None and time.time() - t0 >= args.duration:
             break
         session.step(live=live)
@@ -193,7 +201,7 @@ def window(args, session):
         mujoco.mjr_readPixels(rgb, None, rect, ctx)
         Image.fromarray(np.flipud(rgb)).save(args.screenshot)
     glfw.terminate()
-    print(f"ohm_view: {summary(session, drawn, seconds)}", flush=True)
+    print(f"ohm_view: {'stopped by ' + stop[0] + '; ' if stop else ''}{summary(session, drawn, seconds)}", flush=True)
 
 
 def summary(session, frames_drawn=None, seconds=None):

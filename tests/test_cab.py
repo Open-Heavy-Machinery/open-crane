@@ -24,6 +24,12 @@
    buzzer, every instrument; it loads nothing from outside.
 10. The boundary: the view still sends nothing (ohm_view.py, ohm/view.py, ohm/state.py), and nothing in ohm/
     sends; ohm_cab.py binds the page to 127.0.0.1 only.
+11. One page controls the cab (F-156): the first page heard has the controls; another page's controls are
+    refused and change nothing, however often it posts; it takes them by asking, and starts from neutral
+    levers with the hand throttle kept; the controls pass by themselves only after the controlling page has
+    been silent for 2 s.
+12. A silent controller (F-157): lost before any frame from 0x27, and after 300 ms without one; any frame
+    from it counts, other sources do not.
 
 Exit 0 and "ALL OK" if every check passes.
 """
@@ -271,7 +277,8 @@ def test_page():
     for key in ("KeyW", "KeyS", "KeyA", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"):
         check(key in page, f"the key {key}")
     for ident in ("thr-up", "thr-down", "thr-off", "reset", "l-warn", "l-stop", "l-eamber", "l-ered", "l-cred",
-                  "g-rpm", "AudioContext", "EventSource(\"/events\")", "\"/control\""):
+                  "g-rpm", "AudioContext", "EventSource(\"/events\")", "\"/control\"", 'id="take"', 'id="b-bus"',
+                  'id="b-ctrl"', "r.status === 409", "body.lost"):
         check(ident in page, f"the page has {ident}")
     for k in ("load_t", "radius_m", "luff_deg", "boom_m", "slew_deg", "rope_m", "coolant_c", "oil_kpa"):
         check(f'data-k="{k}"' in page, f"an instrument for {k}")
@@ -296,6 +303,50 @@ def test_boundary():
           "ohm_cab.py serves the page on 127.0.0.1 only, with no option to change it")
 
 
+def test_pages():
+    print("11. one page controls the cab (F-156)")
+    c = cab.Cab()
+    check(c.control({"page": "A", "levers": [0, -60, 0, 0], "throttle_rpm": 1200}, 1.0), "page A, first heard: it has the controls")
+    refused = [c.control({"page": "B", "levers": [0, 0, 0, 0]}, 1.0 + 0.05 * i) for i in range(1, 40)]
+    check(not any(refused) and c.controls.levers == [0.0, -60.0, 0.0, 0.0] and c.refused == 39,
+          "page B posting neutral every 50 ms while A is silent up to 2 s: refused 39 times, A's luff lever kept")
+    check(c.control({"page": "A", "levers": [0, -60, 0, 0]}, 2.9), "page A goes on")
+    check(c.snapshot(2.9)["control"] == {"owned": True, "handovers": 1, "refused": 39}, "the snapshot counts it")
+    check(not c.heartbeat(2.95, "B"), "a heartbeat from B is refused too")
+    check(c.control({"page": "B", "take": True, "levers": [0, 0, 0, 0], "throttle_rpm": 1200}, 3.0), "page B takes the controls")
+    check(c.controls.levers == [0.0] * 4 and c.controls.throttle_rpm == 1200.0, "from neutral levers, the hand throttle kept")
+    check(not c.control({"page": "A", "levers": [0, -60, 0, 0]}, 3.05) and c.controls.levers == [0.0] * 4,
+          "page A is now read-only: its luff lever is refused")
+    check(c.snapshot(3.0 + cab.RELEASE_S)["control"]["owned"], f"B heard {cab.RELEASE_S:.0f} s ago: still owned")
+    check(not c.snapshot(3.0 + cab.RELEASE_S + 0.01)["control"]["owned"], f"B silent past {cab.RELEASE_S:.0f} s: no page owns")
+    check(c.control({"page": "A", "levers": [0, 0, 0, 0]}, 5.1), "then A may claim them again without asking")
+    check([how for _t, how in c.handovers] == ["first", "taken", "released"], f"three handovers: {c.handovers}")
+    try:
+        c.control({"page": "x" * 65}, 6.0)
+        check(False, "a page id of 65 characters refused")
+    except ValueError:
+        check(True, "a page id of 65 characters refused")
+    q = cab.Cab()
+    q.control({"levers": [10, 0, 0, 0]}, 0.0)
+    check(q.control({"levers": [20, 0, 0, 0]}, 0.1) and q.controls.levers[0] == 20.0,
+          "controls with no page id are one page (scripts and tests/cab_check.py)")
+
+
+def test_controller_lost():
+    print("12. a silent controller (F-157)")
+    c = cab.Cab()
+    s = c.snapshot(0.0)["controller"]
+    check(s["lost"] and s["age_s"] is None, "before any frame from 0x27: lost, never heard")
+    c.take(0x0CFF5127, frame({48: (8, 0), 56: (2, 0)}), 1.0)
+    check(not c.snapshot(1.0 + cab.CONTROLLER_LOST_S - 0.001)["controller"]["lost"], "heard 299 ms ago: not lost")
+    check(c.snapshot(1.0 + cab.CONTROLLER_LOST_S + 0.001)["controller"]["lost"], "silent past 300 ms: lost")
+    c.take(0x18FECA27, bytes([0, 0xFF, 0, 0, 0, 0, 0xFF, 0xFF]), 2.0)
+    check(not c.snapshot(2.1)["controller"]["lost"], "its DM1 counts as hearing it")
+    c.take(0x0CF00400, frame({24: (16, 8000)}), 2.5)
+    c.take(0x18FF52FC, frame({0: (16, 0)}), 2.5)
+    check(c.snapshot(2.5)["controller"]["lost"], "engine A's and the bench's frames do not")
+
+
 if __name__ == "__main__":
     test_frames()
     test_address()
@@ -307,6 +358,8 @@ if __name__ == "__main__":
     test_stale()
     test_page()
     test_boundary()
+    test_pages()
+    test_controller_lost()
     if FAILS:
         print(f"{len(FAILS)} FAILED")
         sys.exit(1)

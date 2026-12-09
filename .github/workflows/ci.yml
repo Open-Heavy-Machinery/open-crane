@@ -59,6 +59,10 @@ jobs:
         run: |
           "$PY" -E -s tests/test_cab.py
 
+      - name: The held cut from a candump (tests/test_held_cut.py, tools/held_cut.py)
+        run: |
+          "$PY" -E -s tests/test_held_cut.py
+
       # The viewer's self-test opens a hidden GLFW window, so it needs an X
       # server: Xvfb, with Mesa's software OpenGL.
       - name: X server for the viewer's self-test
@@ -146,6 +150,14 @@ jobs:
 
       - name: Live on vcan (tests/vcan_check.sh, in unshare -rn)
         run: VCAN_OUT=vcan-logs unshare -rn tests/vcan_check.sh open-crank/build "$PY"
+
+      # The window's frame rate from a free run too: ohm_view.py stopped by Ctrl+C or SIGTERM prints its fps,
+      # and tools/measure_view.py reads it (F-151).
+      - name: X server for the view's window
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libegl1
+
+      - name: The view's fps with --duration, SIGINT and SIGTERM (tests/view_fps_check.sh, in unshare -rn)
+        run: FPS_OUT=vcan-logs/fps unshare -rn xvfb-run -a -s "-screen 0 1920x1080x24" tests/view_fps_check.sh "$PY"
 
       - uses: actions/upload-artifact@v4
         if: always()
