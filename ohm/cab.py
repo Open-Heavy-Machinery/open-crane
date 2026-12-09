@@ -23,6 +23,16 @@ its own:
 
 **A quiet page.** If no control or heartbeat has come for QUIET_S (150 ms), the levers go to neutral, on the bus within 200 ms, and
 the fault reset is released. The hand throttle keeps its setting.
+
+**One page controls the cab.** Each page names itself in its controls (a random "page" id). The first page
+heard takes the controls; any other page is read-only, and its controls are refused, until it asks to take
+them ("take") or the controlling page has been silent for RELEASE_S (2 s: a closed tab, or a hidden one that
+timers have slowed past once a second). A stale page that keeps posting neutral levers can no longer
+override the operator's (F-156).
+
+**A silent controller.** Every frame from the controller's address counts as hearing it. After
+CONTROLLER_LOST_S (300 ms) without one, the snapshot says the controller is lost, and the page greys out what
+only the controller can tell: the limiter's bar and lamps and the controller's fault lamp (F-157).
 """
 import math
 from dataclasses import dataclass, field
@@ -33,6 +43,9 @@ from . import codec
 
 PERIOD_S = 0.020          # OC_CRANE_LEVERS and OC_OPERATOR, as the bench sends them
 QUIET_S = 0.150           # the page quiet: neutral levers, on the bus within 200 ms (ROADMAP v0.4, criterion 2)
+RELEASE_S = 2.0           # the controlling page silent this long: another page may take the controls
+CONTROLLER_LOST_S = 0.300 # no frame from the controller this long: "controller lost" (OC_CRANE_VALVES is every 10 ms)
+PAGE_ID_MAX = 64          # characters of a page's id
 
 # The cab's source address: 49 (0x31), "Cab Controller - Primary" in J1939's preferred-address table, as
 # the ISO 11783 online data base lists it (https://www.isobus.net/isobus/sourceAddress). Not the bench's
@@ -134,17 +147,51 @@ class Cab:
         self.boom = boom if boom is not None else _boom60.load()
         self.controls = Controls()
         self.inst = Instruments()
-        self.last_heard: Optional[float] = None    # the page's last control or heartbeat
+        self.last_heard: Optional[float] = None    # the controlling page's last control or heartbeat
+        self.owner: Optional[str] = None           # the page that has the controls
+        self.handovers = []                        # (t, how): "first", "taken" or "released", each time the controls pass
+        self.refused = 0                           # controls refused from read-only pages
+        self.controller_seen: Optional[float] = None
         self.next_tx: Optional[float] = None
         self.sent = 0
         self._bam = {}                             # source: (packets, bytes so far) of a DM1 BAM
 
     # The page ------------------------------------------------------------------------------------
-    def heartbeat(self, t: float) -> None:
-        self.last_heard = t
+    def owned(self, t: float) -> bool:
+        """A page has the controls and has been heard within RELEASE_S."""
+        return self.owner is not None and self.last_heard is not None and t - self.last_heard <= RELEASE_S
 
-    def control(self, msg: dict, t: float) -> None:
-        """One POST from the page: any of levers (four %), throttle_rpm (number or null), reset (bool)."""
+    def claim(self, page: str, t: float, take: bool = False) -> bool:
+        """May this page control the cab now? It may if it already does, if no page does (none yet, or the
+        last one silent for RELEASE_S), or if it asks to take the controls. A page that takes them starts
+        from neutral levers and no fault reset; the hand throttle is kept."""
+        if not isinstance(page, str) or len(page) > PAGE_ID_MAX:
+            raise ValueError(f"page: a string of at most {PAGE_ID_MAX} characters")
+        if page == self.owner and self.owned(t):
+            return True
+        if self.owned(t) and not take:
+            self.refused += 1
+            return False
+        if page != self.owner:
+            how = "first" if self.owner is None else "taken" if self.owned(t) else "released"
+            if self.owner is not None:
+                self.controls = Controls([0.0, 0.0, 0.0, 0.0], self.controls.throttle_rpm, False)
+            self.handovers.append((t, how))
+            self.owner = page
+        return True
+
+    def heartbeat(self, t: float, page: str = "") -> bool:
+        if not self.claim(page, t):
+            return False
+        self.last_heard = t
+        return True
+
+    def control(self, msg: dict, t: float) -> bool:
+        """One POST from a page: any of levers (four %), throttle_rpm (number or null), reset (bool), and
+        page (its id; default "") and take (bool). Returns False, and changes nothing, for a read-only page."""
+        page = msg.get("page", "")
+        if not self.claim(page, t, take=bool(msg.get("take", False))):
+            return False
         if "levers" in msg:
             lv = [float(v) for v in msg["levers"]]
             if len(lv) != 4 or not all(math.isfinite(v) for v in lv):
@@ -155,7 +202,11 @@ class Cab:
             self.controls.throttle_rpm = None if v is None else _clamp(float(v), THROTTLE_MIN_RPM, THROTTLE_MAX_RPM)
         if "reset" in msg:
             self.controls.reset = bool(msg["reset"])
-        self.heartbeat(t)
+        self.last_heard = t
+        return True
+
+    def controller_lost(self, t: float) -> bool:
+        return self.controller_seen is None or t - self.controller_seen > CONTROLLER_LOST_S
 
     def quiet(self, t: float) -> bool:
         return self.last_heard is None or t - self.last_heard > QUIET_S
@@ -198,6 +249,8 @@ class Cab:
         src = codec.source_of(can_id)
         if src == self.address:
             return
+        if src == ADDR_CONTROLLER:
+            self.controller_seen = t
         pgn = codec.pgn_of(can_id)
         v = self.inst.values
         if pgn == PGN_TP_CM and len(data) == 8 and data[0] == 32:
@@ -272,6 +325,9 @@ class Cab:
             "stale": stale,
             "buzzer": alarm,
             "quiet": self.quiet(t),
+            "control": {"owned": self.owned(t), "handovers": len(self.handovers), "refused": self.refused},
+            "controller": {"lost": self.controller_lost(t),
+                           "age_s": None if self.controller_seen is None else t - self.controller_seen},
             "sending": {"levers": list(c.levers), "throttle_rpm": c.throttle_rpm, "reset": c.reset},
             "counts": dict(self.inst.counts),
         }

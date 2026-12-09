@@ -6,6 +6,9 @@
   check_vcan.py stale <iface>       sensors frames every 20 ms for 1 s, then none:
                                     stale within 100 ms plus one period, from the
                                     kernel's receive times (criterion 3, live)
+  check_vcan.py replay <iface> <frames.csv[.gz]> <seconds>
+                                    an open-crank frame log sent again at its own pace,
+                                    from its start, for that long (tests/view_fps_check.sh)
   check_vcan.py compare <run A trace> <run B trace> <run B frames> <poses log>
       criterion 4: open-crank's trace with the listener attached (B) is
       byte-identical to the one without (A), up to the scenario's end;
@@ -15,6 +18,7 @@
 Exit 0 if the check passes.
 """
 import csv
+import gzip
 import os
 import socket
 import struct
@@ -150,12 +154,34 @@ def compare(trace_a, trace_b, frames_b, poses):
               f"p99 {q(0.99):.2f} ms, max {lags[-1] * 1e3:.2f} ms")
 
 
+def replay(iface, path, seconds):
+    s = raw_socket(iface)
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", newline="") as f:
+        rows = list(csv.DictReader(line for line in f if not line.startswith("#")))
+    t0 = time.monotonic()
+    n = 0
+    for r in rows:
+        t = float(r["t_s"]) - float(rows[0]["t_s"])
+        if t > seconds:
+            break
+        wait = t0 + t - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        data = bytes.fromhex(r["data"])
+        s.send(struct.pack("=IB3x8s", int(r["id"], 16) | CAN_EFF_FLAG, len(data), data))
+        n += 1
+    print(f"replay: {n} frames sent over {time.monotonic() - t0:.1f} s", flush=True)
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "passive" and len(sys.argv) == 3:
         passive(sys.argv[2])
     elif cmd == "stale" and len(sys.argv) == 3:
         stale(sys.argv[2])
+    elif cmd == "replay" and len(sys.argv) == 5:
+        replay(sys.argv[2], sys.argv[3], float(sys.argv[4]))
     elif cmd == "compare" and len(sys.argv) == 6:
         compare(*sys.argv[2:])
     else:

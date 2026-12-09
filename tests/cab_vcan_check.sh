@@ -16,6 +16,10 @@
 # 2. quiet: the page's controls stop; neutral levers on the bus within 200 ms (criterion 2).
 # 3. the page in headless Chrome, if installed: a slider, the keys, the reset, the throttle, the page
 #    closed (tests/cab_browser_check.py).
+# 3b. pages: one page has the controls, another is read-only until it takes them (F-156); a silent
+#    controller shown as lost (F-157).
+# 3c. the bus: vcan0 deleted and created again, then set down and up, with the cab running; it reopens its
+#    socket and its frames come back; its summary counts two falls and two reopenings (F-150).
 # 4. per machine: open-crank's reference controller, open-crank-accept with the free scenario and
 #    --cab 0x31, and the cab; tests/cab_check.py drives it through the page (criteria 1 and 4); Ctrl+C
 #    ends the run, which must pass every criterion.
@@ -77,6 +81,22 @@ elif [[ $rc -ne 0 ]]; then
     exit 1
 fi
 stop_cab browser
+
+echo "== 3b. one page controls the cab (F-156), a silent controller (F-157)"
+start_cab pages
+"$PYTHON" -E -s "$HERE/cab_check.py" pages vcan0 "$PORT"
+stop_cab pages
+grep -q "the controls passed 3 times {'first': 1, 'taken': 1, 'released': 1}" "$OUT/pages.cab.log" \
+    || { echo "  FAIL the cab's summary does not count the three handovers"; exit 1; }
+echo "  ok   the cab's log names each handover and its summary counts them"
+
+echo "== 3c. the bus goes away and comes back (F-150)"
+start_cab bus
+"$PYTHON" -E -s "$HERE/cab_check.py" bus vcan0 "$PORT"
+stop_cab bus
+grep -q "vcan0 down 2 times, reopened 2 times" "$OUT/bus.cab.log" \
+    || { echo "  FAIL the cab's summary does not count two falls and two reopenings"; exit 1; }
+echo "  ok   the cab's summary counts two falls and two reopenings"
 
 for machine in "${MACHINES[@]}"; do
     echo "== 4. driving the crane from the cab: $machine (criteria 1 and 4)"
