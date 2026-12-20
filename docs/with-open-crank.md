@@ -46,6 +46,20 @@ bus: engine speed, coolant, oil pressure, the engine's and the controller's
 lamps, and the load moment limiter's bar with its warning, its cut and a
 buzzer. It is served on this machine only, with Python's standard library.
 
+**In one command.** `tools/try.sh` does steps 1 to 6 below by itself, with
+MuJoCo's crane, and leaves you at step 7. It clones and builds open-crank
+`v1.3.0` and installs this repository's Python, all in `~/.cache/open-crane`
+and without sudo. Then it checks for `vcan0` and starts the controller, the cab
+and the run. If `vcan0` is missing, it prints the three `sudo` lines of step 2
+and runs none of them. Ctrl+C ends the run with the oracle's verdicts. CI runs
+it from an empty cache on every push (`tests/try_check.sh`).
+
+```bash
+tools/try.sh              # --kinematic: no MuJoCo; --view: the 3D view too; --help for the rest
+```
+
+The same steps one terminal each, to see every piece:
+
 What you need:
 - open-crank `v1.3.0`, checked out next to this repository (`../open-crank`);
 - a virtual CAN bus;
