@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # tools/try.sh as a newcomer runs it, in CI, with an empty cache:
-#   1. a missing bus: exit 3, the sudo lines printed, nothing else started;
-#   2. the first start, from nothing, on vcan0 with MuJoCo's crane: the cab's page
+#   1. a missing bus, from the empty cache: everything set up, then exit 3 with the
+#      sudo lines printed and nothing started; it prints how long the setup took;
+#   2. the start on vcan0 with MuJoCo's crane: the cab's page
 #      answers, the bus carries the controller's and the cab's frames, and the
 #      run, stopped after its --duration as Ctrl+C would stop it, passes every
-#      criterion; it prints how long it took;
+#      criterion;
 #   3. a second start skips every setup step.
 # Usage: tests/try_check.sh <can interface that is up>   (needs curl and python3)
 set -uo pipefail
@@ -54,7 +55,9 @@ PY
 done
 wait "$runner"
 rc=$(cat "$W/run.rc" 2>/dev/null || echo none)
-sed -n 's/^\[ *\([0-9]*\)s\] Running.*/the first start, from an empty cache, to running: \1 s/p' "$W/run.out"
+# The first call (the missing bus) is the one that set everything up from the empty cache.
+sed -n 's/^\[ *\([0-9]*\)s\] 4\/5.*/the first start, from an empty cache, to the bus check: \1 s/p' "$W/nobus.out"
+sed -n 's/^\[ *\([0-9]*\)s\] Running.*/the next start, to running: \1 s/p' "$W/run.out"
 [[ $page == 200 ]] && ok "the cab's page answers on 127.0.0.1:8765" || bad "the cab's page: HTTP $page"
 ids=$(cat "$W/ids.txt" 2>/dev/null)
 grep -q '0CFF5127' <<<"$ids" && grep -q '18FF5031' <<<"$ids" &&
