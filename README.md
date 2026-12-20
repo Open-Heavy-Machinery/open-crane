@@ -35,4 +35,4 @@ How to run each one with open-crank is in [docs/with-open-crank.md](docs/with-op
 | fix what goes wrong | [docs/troubleshooting.md](docs/troubleshooting.md) |
 | contribute, follow the milestones, see the measurements | [docs/README.md](docs/README.md#for-developers) |
 
-**Status:** the latest release is [v0.4.1](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.4.1), the demo's frictions, from the board. It is not a replica of the real machine: no logos, and most numbers are estimates ([sources](docs/model.md#sources-and-estimates)). Apache-2.0 ([LICENSE](LICENSE)).
+**Status:** the latest release is [v0.4.1](https://github.com/Open-Heavy-Machinery/open-crane/releases/tag/v0.4.1), the demo's frictions, from the board. It is not a replica of the real machine: no logos, and most numbers are estimates ([sources](docs/model.md#sources-and-estimates)). Its maturity in [OHM 1.0](https://github.com/Open-Heavy-Machinery/.github/blob/main/releases/ohm-1.0.md): the cab, the co-simulation peer and `tools/try.sh` are *tested*, run by CI on every push; the crane's numbers are *experimental*. Apache-2.0 ([LICENSE](LICENSE)).
