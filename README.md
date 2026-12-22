@@ -17,6 +17,32 @@ Press **P** for the automatic pick-and-place demo. `tools/install.sh` installs M
 
 ## How it fits
 
+```mermaid
+flowchart LR
+    fw["<b>Your firmware</b><br/>you write this"]
+    bus(["<b>CAN bus</b>, J1939<br/>virtual or real wires"])
+    subgraph sim ["The simulated machine, on the PC"]
+        engine["Diesel engine + hydraulics<br/><i>open-crank</i>"]
+        crane["Crane physics in MuJoCo<br/><i>open-crane</i>"]
+        clock["Clock, scenarios, faults<br/><i>open-tick</i>"]
+    end
+    cab["Cab in the browser<br/><i>open-crane</i>"]
+    oracle["Oracle: PASS or FAIL<br/><i>open-tick</i>"]
+    rig["Replay in the browser<br/><i>open-rig</i>"]
+    fw <-- "run at 1500 rpm / running at 1500 rpm" --> bus
+    bus <--> engine
+    engine <-. "lockstep, every 10 ms" .-> crane
+    clock -.- engine
+    cab <--> bus
+    bus -. listens .-> oracle
+    oracle -- files --> rig
+    classDef yours fill:#f0883e33,stroke:#f0883e,stroke-width:3px
+    classDef here stroke:#8b949e,stroke-width:4px
+    class fw yours
+    class crane,cab here
+    style sim fill:#4493f811,stroke:#4493f8,stroke-dasharray:6 6
+```
+
 The crane in MuJoCo needs nothing else. In Open Heavy Machinery it does three jobs for open-crank, which keeps the hydraulics, the engines, the controller and its load moment limiter:
 
 - **The crane's mechanics** (`ohm_cosim.py`). open-crank's machine `crane_mj` starts it and steps it in lockstep through [open-tick](https://github.com/Open-Heavy-Machinery/open-tick)'s co-simulation link. At every 10 ms step, open-crank's bench sends each movement's speed target and the force its hydraulics can give. MuJoCo answers with the positions, speeds and forces after one step, the hook's sway included. The lockstep keeps the controller's cycle and MuJoCo's crane at the same simulated time. That is why a controller on a real board can be graded against it in real time: all eight `crane_mj` scenarios passed every criterion, with each step late by at most 0.25 ms at p99 ([the measurement](docs/measurements/2026-12-08-board-cosim/README.md)). A crane with dynamics also catches what a kinematic one cannot. For example, open-crank's controller without the held cut (SR-43) passes on its own kinematic crane and fails on this one. The model, `boom60.xml`, is shaped as open-crank's crane `boom60`. It uses two files of its siblings, each copied at a tag and pinned by SHA-256 (`ohm/vendor/`): open-tick's `otk_cosim.py` and open-crank's `boom60.yml`.
