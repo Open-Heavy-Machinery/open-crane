@@ -212,3 +212,25 @@ jobs:
           name: cab-logs
           path: cab-logs/
           if-no-files-found: ignore
+
+  try:
+    # tools/try.sh as a newcomer runs it: an empty cache, open-crank cloned and built
+    # by the script, MuJoCo installed by it, then the cab and MuJoCo's crane on vcan0
+    # for 40 s (tests/try_check.sh). The host's vcan0 is made here, with sudo, as the
+    # script tells a user to make it; the script itself never runs sudo.
+    name: try it in one command (tools/try.sh, empty cache)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: vcan0, as tools/try.sh prints it
+        run: |
+          sudo modprobe vcan || { sudo apt-get update -q; sudo apt-get install -y -q "linux-modules-extra-$(uname -r)"; sudo modprobe vcan; }
+          sudo ip link add dev vcan0 type vcan
+          sudo ip link set up vcan0
+
+      - name: tools/try.sh from an empty cache, then again (tests/try_check.sh)
+        env:
+          XDG_CACHE_HOME: ${{ runner.temp }}/empty-cache
+        run: tests/try_check.sh vcan0
