@@ -10,6 +10,11 @@ With CPython 3.10 to 3.12:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
+```
+
+Your prompt now starts with `(.venv)`. If it does not, stop: `pip` would install into your own Python. Activate it again in every new terminal.
+
+```bash
 pip install -r requirements.txt
 python drive_crane.py             # starts on outriggers ("work")
 ```
