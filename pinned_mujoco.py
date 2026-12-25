@@ -11,7 +11,7 @@ import sys
 import mujoco
 
 _WANTED = next(line.split("==")[1].split()[0]
-               for line in (pathlib.Path(__file__).parents[1] / "requirements.txt").read_text(encoding="utf-8").splitlines()
+               for line in (pathlib.Path(__file__).parent / "requirements.txt").read_text(encoding="utf-8").splitlines()
                if line.startswith("mujoco=="))
 if mujoco.__version__ != _WANTED:
     sys.exit(f"open-crane needs MuJoCo {_WANTED}, but Python loaded {mujoco.__version__} from {mujoco.__file__}.\n"

@@ -72,7 +72,7 @@ After each REPLY, `ohm_cosim.py` sends the model's whole `qpos` (13 values) in o
 | Criterion | Check | Measured on `david-asus` (2026-12-07) |
 |---|---|---|
 | 1. Shape | pivot, boom length, elevation, the boom's mass and CG at 12.7, 36.35 and 60 m; ranges; inertia; the carrier fixed. 0.01 m, 0.01°, 0.5 % | every one within 1e-4 of `boom60` |
-| 1. Originals | `drive_crane.py`, `crane_core.py`, `gen_crane.py`, `crane.xml` as at v0.1.0 (SHA-256) | unchanged |
+| 1. Originals | `drive_crane.py`, `crane_core.py`, `gen_crane.py`, `crane.xml` as at v0.1.0 (SHA-256) | unchanged; since 2026-12-25, `drive_crane.py` has one approved line more, the MuJoCo version check |
 | 2. Static load | held still 2 s at five poses (2 to 40 t, 1 to 8 falls, 30° to 75°, 15 to 60 m): open-crank's limiter's load from the luffing moment within 2 % of `hook_t` | worst +0.33 % (2 t on 60 m); the others within 0.05 % |
 | 3. Sway | after a slew stops, the period within 5 % of 2π√(hang/g), at 10 and 25 m | +0.99 % and +0.29 % |
 | 4. `--state` | a run paced at 10 ms: the view receives every state and poses at least 95 %, pose for pose as the replay of its `--record` file | 600 of 600 received and posed; identical to the replay; lag p99 1.6 ms |

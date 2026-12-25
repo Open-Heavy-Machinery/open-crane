@@ -32,7 +32,7 @@ Without it, `python3 drive_crane.py` uses whatever MuJoCo the system Python find
 
 ### The right Python, the wrong MuJoCo: `PYTHONPATH` (ROS, or `~/.local` in `~/.bashrc`)
 
-- **Cause:** Python searches `PYTHONPATH` before the venv's own packages. ROS's `setup.bash` sets it, and a line such as `export PYTHONPATH=~/.local/lib/python3.10/site-packages:$PYTHONPATH` puts an older MuJoCo (and its numpy, glfw) first. `ohm_view.py` and `ohm_cosim.py` then stop with `open-crane needs MuJoCo 3.17.0, but Python loaded …`; `drive_crane.py` fails on the first drag with the `mjv_moveCamera` `TypeError` above.
+- **Cause:** Python searches `PYTHONPATH` before the venv's own packages. ROS's `setup.bash` sets it, and a line such as `export PYTHONPATH=~/.local/lib/python3.10/site-packages:$PYTHONPATH` puts an older MuJoCo (and its numpy, glfw) first. `drive_crane.py`, `ohm_view.py` and `ohm_cosim.py` then stop with `open-crane needs MuJoCo 3.17.0, but Python loaded …`.
 - **Fix:** `unset PYTHONPATH`, then `pip install -r requirements.txt` again: if `PYTHONPATH` was set during the first install, pip counted its packages as installed and left them out of the environment. CI checks the message with a fake `mujoco` put first on `PYTHONPATH`.
 
 ### The window does not open: `glfw could not start (no display?)`, or a GLX error

@@ -31,7 +31,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from ohm import pinned  # noqa: E402,F401  (first: refuses another MuJoCo)
+import pinned_mujoco  # noqa: E402,F401  (first: refuses another MuJoCo)
 from ohm import state, vendor  # noqa: E402
 from ohm.mj_crane import TO_BENCH, TO_PEER, MjCrane, exchange  # noqa: E402
 from ohm.vendor import otk_cosim  # noqa: E402
