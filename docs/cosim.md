@@ -5,10 +5,10 @@ open-crane v0.2 is phase (b), cut 1, of the coupling with [open-crank](https://g
 ## Running it
 
 ```bash
-PY=$(tools/install.sh)                                    # MuJoCo 3.17.0, pinned by SHA-256, no sudo
-"$PY" ohm_view.py --state udp &                           # optional: the view, listening on localhost
+source .venv/bin/activate                                 # set up as in the README
+python ohm_view.py --state udp &                          # optional: the view, listening on localhost
 <open-crank>/build/open-crank-run --machine crane_mj <open-crank>/scenarios/crane_mj/slew_stop_sway.csv \
-    --peer "$PY $PWD/ohm_cosim.py" --trace sway.csv
+    --peer "python $PWD/ohm_cosim.py" --trace sway.csv
 ```
 
 open-crank (v1.1 or later) starts `ohm_cosim.py` itself: `--peer` is the command, run with `sh -c`. Every open-crank runner takes it (`open-crank-run`, `-sil`, `-accept`, `-accept-loop`); its CI job `crane_mj` runs this repository at a pinned commit. `ohm_cosim.py`'s own options:
@@ -18,7 +18,7 @@ open-crank (v1.1 or later) starts `ohm_cosim.py` itself: `--peer` is the command
 | `--state-port N` | 47820 | the UDP port on localhost the state goes to each step; 0 sends none |
 | `--record FILE` | none | also writes each state datagram to FILE, for `ohm_view.py --state FILE` |
 
-To replay a recorded run: `"$PY" ohm_view.py --state run.ohms` (a window at 1×, Space pauses) or `--headless --log poses.csv [--frames DIR]`.
+To replay a recorded run: `python ohm_view.py --state run.ohms` (a window at 1×, Space pauses) or `--headless --log poses.csv [--frames DIR]`.
 
 ## The model: `boom60.xml`
 

@@ -162,7 +162,7 @@ With open-crank's controller on the Level 1 board (a NUCLEO-G431KB on `can0`) in
 2. **Halt the Level 2 board** if it is on the bus, and again after every reconnection: `openocd -f interface/stlink.cfg -c "hla_serial <L2>" -f target/stm32g4x.cfg -c "init; reset halt; shutdown"`. Replugged, it boots its ECU firmware and sends EEC1 at `0x00` next to the bench's engine A. In one run that kept the controller out of RUN, and the host stopped receiving on `can0` ([run2](measurements/2026-12-08-demo-cut1-board/README.md), F-149). The demo does not need it on the bus.
 3. **Reset the Level 1 board before every run:** `tools/board/reset.sh --serial <L1>` in open-crank's directory. A controller that lost its engine and its cab when the last run stopped is latched in FAULT (SR-7), and the next run starts with its red lamp on (F-158).
 4. **Check who talks** before the run (step 6 of the [steps above](#the-virtual-cab-v04)): `timeout 3 candump -L can0`. Only `0x27` should talk, and its DM1 (`18FECA27`) should start with byte `00`, no red lamp. A frame from `0x00` means the Level 2 board is running: go back to step 2.
-5. **Start the cab without `--open`,** and keep one page: `"$PY" ohm_cab.py can0`, then open `http://127.0.0.1:8765/` once. A page left over from an earlier run is read-only now, but close it anyway.
+5. **Start the cab without `--open`,** and keep one page: `python ohm_cab.py can0`, then open `http://127.0.0.1:8765/` once. A page left over from an earlier run is read-only now, but close it anyway.
 6. **The 3D view's window** (`ohm_view.py --state udp`) may open behind the others: the window manager places it, and the view does not raise itself (F-148). Look for it before the run starts, and do not touch it during the run. Handling the window can stall its loop.
 7. **If the page shows "bus down"** (`can0` gone, the CANable unplugged), the cab reopens its socket by itself when `can0` is back. If the host stops receiving while the board's error counters stay at 0, restart `slcand` (F-149).
 
@@ -177,8 +177,8 @@ With open-crank's controller on the Level 1 board (a NUCLEO-G431KB on `can0`) in
 Run them locally with open-crank `v1.3.0` built:
 
 ```bash
-"$PY" tests/test_cab.py
-unshare -rn tests/cab_vcan_check.sh <open-crank>/build "$PY" crane crane_mj
+python tests/test_cab.py
+unshare -rn tests/cab_vcan_check.sh <open-crank>/build python crane crane_mj
 ```
 
 ## Limits

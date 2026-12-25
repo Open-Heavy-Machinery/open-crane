@@ -1,6 +1,5 @@
-# open-crane's Python environment, installed by tools/install.sh into a venv
-# of its own; never by hand. Every file pinned by SHA-256 (pip
-# --require-hashes, wheels only). Written by tools/update_lock.py from
+# open-crane's Python packages: pip install -r requirements.txt, in a virtual
+# environment. Every file pinned by SHA-256. Written by tools/update_lock.py from
 # https://pypi.org/pypi/<name>/<version>/json: every wheel of each pin that
 # CPython 3.10, 3.11 or 3.12 can install, on any platform.
 #

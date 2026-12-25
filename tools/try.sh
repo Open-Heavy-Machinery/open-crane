@@ -20,9 +20,9 @@
 #
 # Everything goes to $OPEN_CRANE_DIR, or ${XDG_CACHE_HOME:-~/.cache}/open-crane:
 #   open-crank-v1.3.0/   open-crank, cloned at its tag and checked by commit, built (Release)
-#   venv/, python        this repository's Python (tools/install.sh): MuJoCo, pinned by SHA-256
-# and open-tick's profile compiler goes to ~/.cache/open-tick/profile. Each step
-# is skipped when it is already done, so the second start takes seconds.
+# This repository's Python packages (MuJoCo) go to .venv, as in the README, and
+# open-tick's profile compiler to ~/.cache/open-tick/profile. Each step is
+# skipped when it is already done, so the second start takes seconds.
 #
 # Ctrl+C ends the run: open-crank's oracle prints the verdict of every criterion
 # and writes verdicts.csv in the current directory; then everything stops.
@@ -96,8 +96,16 @@ fi
 echo "  ok       $OC/build" >&2
 
 # ---- 3. this repository's Python (MuJoCo) -----------------------------------
-step "3/5 open-crane's Python: MuJoCo, pinned by SHA-256, in $DIR"
-PY=$("$here/tools/install.sh")
+step "3/5 open-crane's Python packages (MuJoCo), in $here/.venv"
+unset PYTHONPATH   # ROS sets one, and it would come before .venv's packages
+PY=$here/.venv/bin/python
+if [[ ! -x $PY ]]; then
+    python3 -c 'import sys; sys.exit(not (3, 10) <= sys.version_info[:2] <= (3, 12))' ||
+        die "$(python3 --version) cannot install the pinned packages: CPython 3.10 to 3.12 is needed."
+    python3 -m venv "$here/.venv"
+fi
+"$PY" -m pip install --quiet --disable-pip-version-check -r "$here/requirements.txt"
+echo "  ok       $here/.venv" >&2
 
 # ---- 4. the virtual CAN bus ------------------------------------------------
 step "4/5 The CAN bus: $iface"

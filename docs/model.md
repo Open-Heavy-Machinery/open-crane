@@ -19,17 +19,17 @@ replica of the real machine: no logos, and most numbers are estimates (see
 ## Quick start
 
 ```bash
-PY=$(tools/install.sh)            # installs once into ~/.cache/open-crane, then only checks
-"$PY" drive_crane.py              # starts on outriggers ("work")
-"$PY" drive_crane.py transport    # starts on wheels, ready to drive
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python drive_crane.py             # starts on outriggers ("work")
+python drive_crane.py transport   # starts on wheels, ready to drive
 ```
 
 Press **P** for the automatic pick-and-place demo, or **Tab** to hide the
 on-screen help.
 
-Requirements: CPython 3.10 to 3.12. `tools/install.sh` installs `mujoco`
-3.17.0, `glfw`, `numpy` and `Pillow`, pinned by SHA-256 in
-`tools/requirements.lock`, without sudo.
+Requirements: CPython 3.10 to 3.12. `requirements.txt` pins `mujoco`
+3.17.0, `glfw`, `numpy` and `Pillow` by SHA-256.
 
 ## Files
 
@@ -42,7 +42,7 @@ Requirements: CPython 3.10 to 3.12. `tools/install.sh` installs `mujoco`
 | `test_crane.py` | Headless checks (see [Tests](#tests)). |
 
 After changing any parameter in `gen_crane.py`, run
-`"$PY" gen_crane.py` so the keyframes are settled again.
+`python gen_crane.py` so the keyframes are settled again.
 
 ## Controls
 
@@ -213,9 +213,9 @@ interface could publish.
 ## Tests
 
 ```bash
-"$PY" test_crane.py              # ~30 s
-"$PY" test_crane.py --shots DIR  # also saves PNG frames (EGL)
-"$PY" drive_crane.py --selftest=out.png   # viewer, hidden window
+python test_crane.py              # ~30 s
+python test_crane.py --shots DIR  # also saves PNG frames (EGL)
+python drive_crane.py --selftest=out.png   # viewer, hidden window
 ```
 
 `test_crane.py` checks, with no self contacts anywhere:
