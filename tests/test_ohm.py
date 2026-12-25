@@ -22,6 +22,8 @@
 8. v0.3's tools: tools/measure_lateness.py (criterion 2) passes and fails at
    each threshold and refuses a file that is not a lateness file;
    tools/measure_view.py reads a --state log, which has no clipped columns.
+9. tests/check_vcan.py tells a frame read in another step (the wall clock) from
+   any other difference, on open-crank's own frames with one of them changed.
 
 Exit 0 and "ALL OK" if every check passes.
 """
@@ -38,7 +40,9 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
+sys.path.insert(1, HERE)
 
+from check_vcan import moved_frame  # noqa: E402
 from ohm import codec  # noqa: E402
 from ohm.pose import BOOM_RETRACTED_M, Puppet, Target  # noqa: E402
 from ohm.sources import STALE_S, State, TraceSource  # noqa: E402
@@ -304,6 +308,27 @@ def test_v03_tools():
               f"a --state log passes, with no clipped columns ({r.returncode})")
 
 
+def test_moved_frame():
+    print("9. tests/check_vcan.py: a controller's frame read in another step")
+    with gzip.open(FRAMES, "rt") as f:
+        frames = list(csv.DictReader(ln for ln in f if not ln.startswith("#")))
+    k = next(i for i, fr in enumerate(frames) if fr["dir"] == "from_dut" and float(fr["t_s"]) > 20.0)
+    t, can_id = float(frames[k]["t_s"]), frames[k]["id"]
+
+    def changed(**fields):
+        return frames[:k] + [dict(frames[k], **fields)] + frames[k + 1:]
+
+    later = changed(t_s=f"{t + 0.01:.9f}")
+    check(moved_frame(frames, frames, t) is None, "equal logs: none")
+    m = moved_frame(frames, later, t + 0.01)
+    check(m is not None and m[0] == can_id and abs(m[1] - t) < 1e-9 and abs(m[2] - t - 0.01) < 1e-9,
+          f"read one step later, before the traces part: found ({m})")
+    check(moved_frame(later, frames, t + 0.01) is not None, "the same in the other run: found")
+    check(moved_frame(frames, later, t - 0.01) is None, "after the traces part: not a cause")
+    check(moved_frame(frames, changed(data="00" * 8), t + 0.01) is None, "other data in the same step: not the clock")
+    check(moved_frame(frames, changed(t_s=f"{t + 0.01:.9f}", data="00" * 8), t + 0.01) is None, "moved, with other data: not the clock")
+
+
 def main():
     rows = read_trace()
     test_codec_vectors()
@@ -314,6 +339,7 @@ def main():
     test_headless_cli(rows)
     test_measure_view()
     test_v03_tools()
+    test_moved_frame()
     print()
     print("ALL OK" if not FAILS else f"{len(FAILS)} FAILED")
     sys.exit(1 if FAILS else 0)
