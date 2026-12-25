@@ -25,7 +25,9 @@ set -uo pipefail
 CRANK=$(cd "$1" && pwd); BUILD=$(cd "$2" && pwd); SERIAL=$3; OUT=$4; shift 4
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 IFACE=${CAN_IFACE:-can0}
-PY=$("$HERE/tools/install.sh") || exit 2
+PY=$HERE/.venv/bin/python
+[[ -x $PY ]] || { echo "board_cosim: no $PY: set up .venv first (README)" >&2; exit 2; }
+unset PYTHONPATH   # ROS sets one, and it would come before .venv's packages
 mkdir -p "$OUT" && OUT=$(cd "$OUT" && pwd)   # absolute: open-crank-accept runs in $CRANK
 fail=0
 

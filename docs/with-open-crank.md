@@ -11,8 +11,8 @@ listens and runs no physics: the LMI shown is open-crank's.
 open-crane's own driving, LMI and demo above do not need open-crank.
 
 ```bash
-"$PY" ohm_view.py --trace tests/data/movements_light.trace.csv.gz
-"$PY" ohm_view.py --can vcan0 --reeving 1
+python ohm_view.py --trace tests/data/movements_light.trace.csv.gz
+python ohm_view.py --can vcan0 --reeving 1
 ```
 
 The mapping between the two cranes, the limits and the tests are in
@@ -28,9 +28,9 @@ open-crank's. The model, `boom60.xml`, is shaped as open-crank's crane
 draws it, the hook's sway included, and only listens.
 
 ```bash
-"$PY" ohm_view.py --state udp &
+python ohm_view.py --state udp &
 <open-crank>/build/open-crank-run --machine crane_mj <open-crank>/scenarios/crane_mj/slew_stop_sway.csv \
-    --peer "$PY $PWD/ohm_cosim.py"
+    --peer "python $PWD/ohm_cosim.py"
 ```
 
 The model, the link, the view and what the tests measured are in
@@ -48,8 +48,8 @@ buzzer. It is served on this machine only, with Python's standard library.
 
 **In one command.** `tools/try.sh` does steps 1 to 6 below by itself, with
 MuJoCo's crane, and leaves you at step 7. It clones and builds open-crank
-`v1.3.0` and installs this repository's Python, all in `~/.cache/open-crane`
-and without sudo. Then it checks for `vcan0` and starts the controller, the cab
+`v1.3.0` in `~/.cache/open-crane` and installs this repository's Python in
+`.venv`, without sudo. Then it checks for `vcan0` and starts the controller, the cab
 and the run. If `vcan0` is missing, it prints the three `sudo` lines of step 2
 and runs none of them. Ctrl+C ends the run with the oracle's verdicts. CI runs
 it from an empty cache on every push (`tests/try_check.sh`).
@@ -76,7 +76,8 @@ git -C ../open-crank submodule update --init --recursive
 (cd ../open-crank && external/open-tick/tools/profile/install.sh)
 cmake -S ../open-crank -B ../open-crank/build -DCMAKE_BUILD_TYPE=Release
 cmake --build ../open-crank/build -j --target open-crank-accept open-crank-mc
-tools/install.sh
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
 **2. Once per boot: a virtual CAN bus, `vcan0`.**
@@ -98,16 +99,16 @@ for the board. Leave it running.
 still until step 6.
 
 ```bash
-PY=$(tools/install.sh)
-"$PY" ohm_view.py --state udp
+source .venv/bin/activate
+python ohm_view.py --state udp
 ```
 
 **5. Terminal 3: the cab.** The page opens at `http://127.0.0.1:8765/`.
 Click **Enable buzzer** on it.
 
 ```bash
-PY=$(tools/install.sh)
-"$PY" ohm_cab.py vcan0 --open
+source .venv/bin/activate
+python ohm_cab.py vcan0 --open
 ```
 
 **6. Terminal 4: the run.** This starts MuJoCo's crane and the engine (the
@@ -115,9 +116,9 @@ engine starts at 0.5 s). The crane starts with 20 t on a 30 m boom at 60°.
 open-crank's oracle grades the run as it goes.
 
 ```bash
-PY=$(tools/install.sh)
+source .venv/bin/activate
 ../open-crank/build/open-crank-accept vcan0 ../open-crank/scenarios/crane_mj/free_operation.csv \
-    --machine crane_mj --peer "$PY $PWD/ohm_cosim.py" --cab 0x31 --verdicts verdicts.csv
+    --machine crane_mj --peer "python $PWD/ohm_cosim.py" --cab 0x31 --verdicts verdicts.csv
 ```
 
 **7. Operate.** Click on the page first, so that it has the keyboard.

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test:
-    # Both ends of the lock's Python range, each the system python3 of its
+    # Both ends of requirements.txt's Python range, each the system python3 of its
     # Ubuntu: 3.10 on 22.04, 3.12 on 24.04.
     strategy:
       fail-fast: false
@@ -23,45 +23,47 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: The lock matches PyPI's hashes (tools/update_lock.py --check)
+      - name: requirements.txt matches PyPI's hashes (tools/update_lock.py --check)
         run: python3 -I tools/update_lock.py --check
 
-      - name: Install (tools/install.sh), on a clean machine
+      - name: Install, as the README says, on a clean machine
         run: |
-          python3 --version
-          PY=$(tools/install.sh)    # an assignment keeps the exit status: a failed install fails here
-          echo "PY=$PY" >> "$GITHUB_ENV"
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
-      - name: The installed venv is current (tools/install.sh --check)
-        run: tools/install.sh --check
-
-      # A PYTHONPATH with another MuJoCo first (ROS sets one; some shells add
-      # ~/.local) must not reach the launcher that install.sh prints.
-      - name: The launcher ignores PYTHONPATH (a fake mujoco put first)
+      # PYTHONPATH (ROS sets one; some shells add ~/.local) comes before the virtual
+      # environment's packages: another MuJoCo there must be refused, by name.
+      - name: Another MuJoCo on PYTHONPATH is refused with a message
         run: |
+          python -c 'import ohm.pinned'
           mkdir -p fake-site/mujoco
-          echo 'raise ImportError("the fake mujoco on PYTHONPATH was imported")' > fake-site/mujoco/__init__.py
-          PYTHONPATH="$PWD/fake-site" "$PY" -c "import mujoco; print('mujoco', mujoco.__version__, mujoco.__file__)"
+          echo '__version__ = "3.1.6"' > fake-site/mujoco/__init__.py
+          for script in ohm_cosim.py "ohm_view.py --state udp"; do
+              if PYTHONPATH="$PWD/fake-site" python $script 2> refused.txt; then exit 1; fi
+              cat refused.txt
+              grep -q 'needs MuJoCo 3.17.0, but Python loaded 3.1.6' refused.txt
+          done
 
       - name: Headless checks (test_crane.py)
         run: |
-          "$PY" -E -s test_crane.py
+          python test_crane.py
 
       - name: The puppet view, headless (tests/test_ohm.py; criteria 1 and 3)
         run: |
-          "$PY" -E -s tests/test_ohm.py
+          python tests/test_ohm.py
 
       - name: The MuJoCo crane as open-crank's peer (tests/test_cosim.py; v0.2 criteria 1 to 5)
         run: |
-          OHM_TEST_OUT=cosim "$PY" -E -s tests/test_cosim.py
+          OHM_TEST_OUT=cosim python tests/test_cosim.py
 
       - name: The virtual cab's core, headless (tests/test_cab.py; v0.4 criteria 2 and 3, the logic)
         run: |
-          "$PY" -E -s tests/test_cab.py
+          python tests/test_cab.py
 
       - name: The held cut from a candump (tests/test_held_cut.py, tools/held_cut.py)
         run: |
-          "$PY" -E -s tests/test_held_cut.py
+          python tests/test_held_cut.py
 
       # The viewer's self-test opens a hidden GLFW window, so it needs an X
       # server: Xvfb, with Mesa's software OpenGL.
@@ -70,27 +72,27 @@ jobs:
 
       - name: Viewer self-test (drive_crane.py --selftest, under xvfb-run)
         run: |
-          xvfb-run -a -s "-screen 0 1920x1080x24" "$PY" -E -s drive_crane.py --selftest=selftest.png
+          xvfb-run -a -s "-screen 0 1920x1080x24" python drive_crane.py --selftest=selftest.png
           test -s selftest.png
 
       - name: The puppet view's window under xvfb-run, every input callback driven (ohm_view.py --selftest)
         run: |
-          xvfb-run -a -s "-screen 0 1920x1080x24" "$PY" -E -s ohm_view.py \
+          xvfb-run -a -s "-screen 0 1920x1080x24" python ohm_view.py \
             --trace tests/data/movements_light.trace.csv.gz --selftest --screenshot puppet-window.png
           test -s puppet-window.png
 
       - name: The puppet view's frames, headless with EGL (ohm_view.py --frames)
         run: |
-          MUJOCO_GL=egl "$PY" -E -s ohm_view.py --trace tests/data/movements_light.trace.csv.gz \
+          MUJOCO_GL=egl python ohm_view.py --trace tests/data/movements_light.trace.csv.gz \
             --headless --frames puppet-frames --frame-every 600
           ls puppet-frames/*.png
 
       - name: The state view's window and frames, on test_cosim.py's recorded run (ohm_view.py --state)
         run: |
-          xvfb-run -a -s "-screen 0 1920x1080x24" "$PY" -E -s ohm_view.py --state cosim/slew_stop.ohms \
+          xvfb-run -a -s "-screen 0 1920x1080x24" python ohm_view.py --state cosim/slew_stop.ohms \
             --selftest --screenshot state-window.png
           test -s state-window.png
-          MUJOCO_GL=egl "$PY" -E -s ohm_view.py --state cosim/slew_stop.ohms --headless \
+          MUJOCO_GL=egl python ohm_view.py --state cosim/slew_stop.ohms --headless \
             --frames state-frames --frame-every 150
           ls state-frames/*.png
 
@@ -125,10 +127,11 @@ jobs:
           path: open-crank
           submodules: true
 
-      - name: open-crane's Python (tools/install.sh)
+      - name: open-crane's Python packages
         run: |
-          PY=$(tools/install.sh)
-          echo "PY=$PY" >> "$GITHUB_ENV"
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: open-crank v1.0.0, built (Release, as the fixtures were)
         working-directory: open-crank
@@ -138,7 +141,7 @@ jobs:
           cmake --build build -j --target open-crank-run open-crank-sil open-crank-mc
 
       - name: The fixtures match a fresh run of open-crank v1.0.0 (tools/fixtures.py --check)
-        run: '"$PY" -E -s tools/fixtures.py open-crank/build --check'
+        run: 'python tools/fixtures.py open-crank/build --check'
 
       # vcan0 is created inside the namespace by the test itself; the module
       # must be loaded on the host, and Ubuntu 24.04's AppArmor must allow an
@@ -149,7 +152,7 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
       - name: Live on vcan (tests/vcan_check.sh, in unshare -rn)
-        run: VCAN_OUT=vcan-logs unshare -rn tests/vcan_check.sh open-crank/build "$PY"
+        run: VCAN_OUT=vcan-logs unshare -rn tests/vcan_check.sh open-crank/build python
 
       # The window's frame rate from a free run too: ohm_view.py stopped by Ctrl+C or SIGTERM prints its fps,
       # and tools/measure_view.py reads it (F-151).
@@ -157,7 +160,7 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libegl1
 
       - name: The view's fps with --duration, SIGINT and SIGTERM (tests/view_fps_check.sh, in unshare -rn)
-        run: FPS_OUT=vcan-logs/fps unshare -rn xvfb-run -a -s "-screen 0 1920x1080x24" tests/view_fps_check.sh "$PY"
+        run: FPS_OUT=vcan-logs/fps unshare -rn xvfb-run -a -s "-screen 0 1920x1080x24" tests/view_fps_check.sh python
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -183,10 +186,11 @@ jobs:
           path: open-crank
           submodules: true
 
-      - name: open-crane's Python (tools/install.sh)
+      - name: open-crane's Python packages
         run: |
-          PY=$(tools/install.sh)
-          echo "PY=$PY" >> "$GITHUB_ENV"
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: open-crank v1.3.0, built
         working-directory: open-crank
@@ -204,7 +208,7 @@ jobs:
         run: google-chrome --version || chromium --version
 
       - name: The cab live on vcan (tests/cab_vcan_check.sh, in unshare -rn; crane and crane_mj)
-        run: CAB_OUT=cab-logs unshare -rn tests/cab_vcan_check.sh open-crank/build "$PY" crane crane_mj
+        run: CAB_OUT=cab-logs unshare -rn tests/cab_vcan_check.sh open-crank/build python crane crane_mj
 
       - uses: actions/upload-artifact@v4
         if: always()

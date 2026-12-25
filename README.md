@@ -9,11 +9,12 @@ A drivable mobile crane in MuJoCo, in the class of the Liebherr LTM 1400-6.1, an
 With CPython 3.10 to 3.12:
 
 ```bash
-PY=$(tools/install.sh)            # installs once into ~/.cache/open-crane, then only checks
-"$PY" drive_crane.py              # starts on outriggers ("work")
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python drive_crane.py             # starts on outriggers ("work")
 ```
 
-Press **P** for the automatic pick-and-place demo. `tools/install.sh` installs MuJoCo 3.17.0 and the rest, pinned by SHA-256, without sudo. Every key and the model itself are in [docs/model.md](docs/model.md). The wiki's demos have [the crane on its own](https://open-heavy-machinery.github.io/open-wiki/demos/#2a-drive-the-mujoco-crane) and [the cab driving open-crank's crane](https://open-heavy-machinery.github.io/open-wiki/demos/#3b-operate-the-crane-from-a-cab-in-the-browser), step by step.
+Press **P** for the automatic pick-and-place demo. `requirements.txt` pins MuJoCo 3.17.0 and the rest by SHA-256. If your shell sets up ROS, run `unset PYTHONPATH` first ([why](docs/troubleshooting.md#the-right-python-the-wrong-mujoco-pythonpath-ros-or-local-in-bashrc)). Every key and the model itself are in [docs/model.md](docs/model.md). The wiki's demos have [the crane on its own](https://open-heavy-machinery.github.io/open-wiki/demos/#2a-drive-the-mujoco-crane) and [the cab driving open-crank's crane](https://open-heavy-machinery.github.io/open-wiki/demos/#3b-operate-the-crane-from-a-cab-in-the-browser), step by step.
 
 ## How it fits
 

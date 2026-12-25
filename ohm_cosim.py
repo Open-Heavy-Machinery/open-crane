@@ -8,7 +8,7 @@ substeps of 2 ms (ohm/mj_crane.py) and answers. It reads no clock, so a run is
 as deterministic as MuJoCo's arithmetic.
 
     open-crank-run --machine crane_mj scenario.csv \\
-        --peer "$(tools/install.sh) ohm_cosim.py"
+        --peer "python ohm_cosim.py"
 
 The link is open-tick v0.6.0's lockstep co-simulation (ohm/vendor/otk_cosim.py,
 pinned); the values are open-crank's OC_LOAD_EXTERNAL (load.h), named in
@@ -31,6 +31,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+from ohm import pinned  # noqa: E402,F401  (first: refuses another MuJoCo)
 from ohm import state, vendor  # noqa: E402
 from ohm.mj_crane import TO_BENCH, TO_PEER, MjCrane, exchange  # noqa: E402
 from ohm.vendor import otk_cosim  # noqa: E402

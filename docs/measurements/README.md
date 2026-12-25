@@ -46,9 +46,9 @@ The bench is open-crank `v1.0.0`'s two-board bench ([docs/porting.md, "The two-b
 
 1. **The view first**, listening on `can0`, in open-crane's directory. `crane_l2`'s scenarios hang the hook on 8 falls (`crane.reeving,8` in the scenario), and the bus does not carry the reeving:
    ```bash
-   PY=$(tools/install.sh)
+   source .venv/bin/activate
    OUT=docs/measurements/<date>-board-view; mkdir -p "$OUT"
-   "$PY" ohm_view.py --can can0 --reeving 8 --duration 180 --log "$OUT/poses.csv" > "$OUT/view.log" 2>&1 &
+   python ohm_view.py --can can0 --reeving 8 --duration 180 --log "$OUT/poses.csv" > "$OUT/view.log" 2>&1 &
    ```
    `--duration` must outlast the run in step 2, its bitstream load and a retry included. If the window closes first, run both steps again with a longer one.
 2. **One `crane_l2` scenario**, in open-crank `v1.0.0`'s directory, as its two-board measurement runs it:
@@ -60,28 +60,28 @@ The bench is open-crank `v1.0.0`'s two-board bench ([docs/porting.md, "The two-b
    Watch the window while it runs, without touching it: the slewing and the hoisting should be seen to follow. Handling the window can stall its loop and lose frames (rehearsal run 1 below).
 3. **The figures**, when the window has closed:
    ```bash
-   "$PY" -E -s tools/measure_view.py "$OUT/poses.csv" "$OUT/view.log" --out "$OUT/summary.txt"
+   python tools/measure_view.py "$OUT/poses.csv" "$OUT/view.log" --out "$OUT/summary.txt"
    ```
    It prints the lag's p50, p99 and max, the frames per second, the gaps between poses above 100 ms (when the view would have shown STALE), the clipped poses, and PASS or FAIL against the two thresholds. `crane_l2`'s boom is 12.7 m, shorter than this model's 14.8 m, so every pose is flagged boom-clipped: that is expected ([the mapping](../puppet-view.md#the-mapping)).
 4. **The folder**: `poses.csv`, `view.log`, `summary.txt`, `hilrun/` and a README with the set-up (open-crank, open-tick and open-crane commits, the bitstream's md5, the display's refresh rate), the figures copied from `summary.txt`, and the md5 of each file. ST-LINK, adapter and Tang serial numbers are masked, and paths are relative.
 
 ### A rehearsal on `vcan`, without the board
 
-The same view and the same script, with open-crank's Level 2 runner on the host in place of the board (`open-crank-l2-run`, as open-crank's `tools/accept_vcan.sh` runs `crane_l2`). It checks the procedure, not criterion 5. In a network namespace of its own (`unshare -rn`, no root once the `vcan` module is loaded), from open-crank `v1.0.0`'s directory with `open-crank-mc` and `open-crank-l2-run` built (`cmake --build build --target open-crank-mc open-crank-l2-run`), `$CRANE` pointing to open-crane and `$PY` set as above:
+The same view and the same script, with open-crank's Level 2 runner on the host in place of the board (`open-crank-l2-run`, as open-crank's `tools/accept_vcan.sh` runs `crane_l2`). It checks the procedure, not criterion 5. In a network namespace of its own (`unshare -rn`, no root once the `vcan` module is loaded), from open-crank `v1.0.0`'s directory with `open-crank-mc` and `open-crank-l2-run` built (`cmake --build build --target open-crank-mc open-crank-l2-run`), `$CRANE` pointing to open-crane and the virtual environment active:
 
 ```bash
 OUT=$(mktemp -d)
 unshare -rn bash -c '
-  PY=$1 CRANE=$2 OUT=$3
+  CRANE=$1 OUT=$2
   ip link add dev vcan0 type vcan && ip link set up vcan0
-  "$PY" "$CRANE/ohm_view.py" --can vcan0 --reeving 8 --duration 30 --log "$OUT/poses.csv" > "$OUT/view.log" 2>&1 &
+  python "$CRANE/ohm_view.py" --can vcan0 --reeving 8 --duration 30 --log "$OUT/poses.csv" > "$OUT/view.log" 2>&1 &
   sleep 2
   build/open-crank-mc vcan0 --claim --crane > "$OUT/mc.log" 2>&1 & MC=$!
   sleep 0.5
   build/open-crank-l2-run scenarios/crane_l2/hoist_and_slew_heavy.csv --machine crane --can vcan0 \
       --criteria scenarios/crane_l2/hoist_and_slew_heavy.accept.csv
-  kill -INT $MC; wait' _ "$PY" "$CRANE" "$OUT"
-"$PY" -E -s "$CRANE/tools/measure_view.py" "$OUT/poses.csv" "$OUT/view.log"
+  kill -INT $MC; wait' _ "$CRANE" "$OUT"
+python "$CRANE/tools/measure_view.py" "$OUT/poses.csv" "$OUT/view.log"
 ```
 
 The block above, run three times on a developer's desktop (2026-12-07, X11, a 60 Hz display, open-crank `v1.0.0`). `open-crank-l2-run` passed 12 of 12 criteria each time; the figures are copied from `measure_view.py`'s output:

@@ -9,7 +9,7 @@
 # loaded), where it brings up the loopback (the page) and creates vcan0. The build must be open-crank
 # v1.3.0 with open-crank-accept and open-crank-mc; its source tree is the build's parent. python defaults
 # to $PY, then python3. machine: crane (the default), crane_mj (with this repository's ohm_cosim.py as the
-# peer, which needs MuJoCo: the python from tools/install.sh), or both.
+# peer, which needs MuJoCo: the virtual environment's python), or both.
 #
 # 1. instruments: ohm_cab.py alone; tests/cab_check.py sends known frames and reads the page's events
 #    (criterion 3), then the stale flags.

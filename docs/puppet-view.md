@@ -7,18 +7,18 @@ open-crane stays usable on its own: `drive_crane.py`, with its own LMI, sway ass
 ## Running it
 
 ```bash
-PY=$(tools/install.sh)
+source .venv/bin/activate   # set up as in the README
 
 # replay a trace at 1x (Space pauses)
-"$PY" ohm_view.py --trace tests/data/movements_light.trace.csv.gz
+python ohm_view.py --trace tests/data/movements_light.trace.csv.gz
 
 # live, from open-crank's SIL on a virtual bus (open-crank's "Running on a virtual CAN bus")
-"$PY" ohm_view.py --can vcan0 --reeving 1
+python ohm_view.py --can vcan0 --reeving 1
 
 # headless, for tests and logs: one row per pose
-"$PY" ohm_view.py --trace t.csv --headless --log poses.csv
-"$PY" ohm_view.py --can vcan0 --headless --duration 40 --log poses.csv
-MUJOCO_GL=egl "$PY" ohm_view.py --trace t.csv --headless --frames frames/ --frame-every 100
+python ohm_view.py --trace t.csv --headless --log poses.csv
+python ohm_view.py --can vcan0 --headless --duration 40 --log poses.csv
+MUJOCO_GL=egl python ohm_view.py --trace t.csv --headless --frames frames/ --frame-every 100
 ```
 
 Window: left drag orbits, right drag pans, the wheel zooms, Tab hides the HUD, Esc quits. `--duration S` closes the window after S seconds and prints the frames per second, and `--screenshot PNG` saves the last frame with its HUD. `--selftest` drives every input callback once (both drags, the wheel, Tab and Space), checks that the camera moved, and closes after 5 s; CI runs it under `xvfb-run`.
@@ -70,6 +70,6 @@ open-crane's core (`crane_core.py`, `drive_crane.py`, `gen_crane.py`, `test_cran
 | `tools/measure_view.py` | criterion 5's figures from a live run's files: the lag's p99 and the window's frames per second against their thresholds, the gaps, the clipped poses ([how to run it on the board](measurements/README.md#criterion-5-the-puppet-view-on-the-board)) | by hand, on the bench; `tests/test_ohm.py` checks it on made-up logs |
 | `tools/fixtures.py --check` | the fixtures in `tests/data/` equal a fresh run of open-crank `v1.0.0` | CI's `vcan` job |
 
-`tests/vcan_check.sh` needs the `vcan` kernel module loaded on the host. Inside `unshare -rn` it needs no root: `unshare -rn tests/vcan_check.sh <open-crank build> "$PY"`.
+`tests/vcan_check.sh` needs the `vcan` kernel module loaded on the host. Inside `unshare -rn` it needs no root: `unshare -rn tests/vcan_check.sh <open-crank build> python`.
 
 **A known flake of the byte-identical check** (found on 2026-12-07, [run 47843685361](https://github.com/Open-Heavy-Machinery/open-crane/actions/runs/47843685361), attempt 1; the rerun passed). `open-crank-sil` is paced by the wall clock and the controller is another process: when a step wakes late, a controller frame sent near a step's boundary is read one step earlier or later, and the two runs part from there (that run: 11.20 s, the controller's frames read in step 11.20 in run A and in step 11.21 in run B, 2680 of 3801 rows different after it). The listener did not cause it; the check cannot tell the two apart. A failure of this check alone, with the frames showing a step boundary, is this flake; anything else is not.
