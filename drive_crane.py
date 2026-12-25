@@ -16,6 +16,7 @@ import glfw
 import mujoco
 import numpy as np
 
+import pinned_mujoco  # noqa: F401  (stops here with another MuJoCo than requirements.txt's)
 from crane_core import CTRL_DT, LMI_LIMIT, Crane
 
 HELP = [

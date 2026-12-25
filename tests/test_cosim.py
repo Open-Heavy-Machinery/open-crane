@@ -76,6 +76,10 @@ ORIGINALS = {
 }
 
 
+# Lines added to them since, with the maintainer's approval (2026-12-25). The rest must still be v0.1.0's.
+APPROVED = {"drive_crane.py": "import pinned_mujoco  # noqa: F401  (stops here with another MuJoCo than requirements.txt's)\n"}
+
+
 def sha256(path):
     with open(path, "rb") as fh:
         return hashlib.sha256(fh.read()).hexdigest()
@@ -84,7 +88,11 @@ def sha256(path):
 def test_pins():
     print("0. the pins")
     for name, want in ORIGINALS.items():
-        check(sha256(os.path.join(ROOT, name)) == want, f"{name} is as at v0.1.0")
+        added = APPROVED.get(name, "")
+        with open(os.path.join(ROOT, name), "rb") as fh:
+            original = fh.read().replace(added.encode(), b"", 1)
+        check(hashlib.sha256(original).hexdigest() == want,
+              f"{name} is as at v0.1.0{' but for the approved line' if added else ''}")
     stale = vendor.check()
     check(not stale, f"ohm/vendor matches its SHA-256 pins {stale}")
     r = subprocess.run([sys.executable, "-E", "-s", os.path.join(ROOT, "gen_boom60.py"), "--check"],

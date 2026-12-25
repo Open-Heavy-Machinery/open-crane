@@ -36,10 +36,10 @@ jobs:
       # environment's packages: another MuJoCo there must be refused, by name.
       - name: Another MuJoCo on PYTHONPATH is refused with a message
         run: |
-          python -c 'import ohm.pinned'
+          python -c 'import pinned_mujoco'
           mkdir -p fake-site/mujoco
           echo '__version__ = "3.1.6"' > fake-site/mujoco/__init__.py
-          for script in ohm_cosim.py "ohm_view.py --state udp"; do
+          for script in drive_crane.py ohm_cosim.py "ohm_view.py --state udp"; do
               if PYTHONPATH="$PWD/fake-site" python $script 2> refused.txt; then exit 1; fi
               cat refused.txt
               grep -q 'needs MuJoCo 3.17.0, but Python loaded 3.1.6' refused.txt

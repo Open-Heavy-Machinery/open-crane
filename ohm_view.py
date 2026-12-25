@@ -29,7 +29,7 @@ import time
 
 import mujoco
 
-from ohm import pinned  # noqa: F401  (first: refuses another MuJoCo)
+import pinned_mujoco  # noqa: F401  (first: refuses another MuJoCo)
 from ohm import state
 from ohm.pose import Puppet
 from ohm.sources import CanSource, TraceSource
